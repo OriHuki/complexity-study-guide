@@ -29,6 +29,8 @@ const seen = new Set();
 const uniq = (w, s) => { const k = w.split(' ')[0] + s; if (seen.has(k)) bad(`${w}: כפול`); seen.add(k); };
 for (const u of C.units) {
   u.sections.forEach((s, i) => { text(`${u.id} sec${i}`, s.h); text(`${u.id} sec${i}`, s.b); });
+  for (const [kind, list] of Object.entries(u.inferred || {}))
+    for (const i of list) if (kind === 'problems' ? !C.prob[i] || C.prob[i].u !== u.id : !C[kind][u.id][i]) bad(`${u.id}: inferred.${kind} מפנה לפריט שלא קיים: ${i}`);
   [...u.key, ...u.traps].forEach((k) => text(`${u.id} box`, k));
   C.mcq[u.id].forEach((q, i) => {
     const w = `mcq ${u.id}/${i}`;

@@ -74,8 +74,8 @@
     const prev = C.units[i - 1], next = C.units[i + 1];
     return `<header class="top"><p class="meta"><a href="#learn">כל הנושאים</a> · יחידה ${i + 1} · ${inline(u.src)}</p><h1>${inline(u.title)}</h1><p dir="ltr" class="en">${esc(u.en)}</p>
       <div class="go">${statusBtn(id)}<small>${inline(u.weightNote)}</small></div></header>
-      ${u.inf ? `<p class="notice">${inf} היחידה הושלמה ממבחני עבר ופתרונותיהם, כי הנושא עוד לא הופיע במצגות שהיו זמינות. ההגדרות בהרצאה עשויות להשתמש בקבועים אחרים.</p>` : ''}
-      <div class="cols"><article class="prose">${u.sections.map((s) => `<h2>${inline(s.h)}</h2>${rich(s.b)}`).join('')}</article>
+      ${u.inf ? `<p class="notice">${inf} היחידה הושלמה ממבחני עבר ופתרונותיהם, כי הנושא עוד לא הופיע בהרצאות. ההגדרות בהרצאה עשויות להשתמש בקבועים אחרים.</p>` : u.inferred ? `<p class="notice">${inf} היחידה מבוססת על ההרצאה. רק סעיפים ושאלות עם הסימון הזה הושלמו ממבחני עבר, כי עוד לא נלמדו.</p>` : ''}
+      <div class="cols"><article class="prose">${u.sections.map((s) => `<h2>${inline(s.h)}${s.inf ? ` ${inf}` : ''}</h2>${rich(s.b)}`).join('')}</article>
       <aside><section class="box key"><h2>לזכור</h2><ul>${u.key.map((k) => `<li>${inline(k)}</li>`).join('')}</ul></section>
       <section class="box trap"><h2>מלכודות במבחן</h2><ul>${u.traps.map((k) => `<li>${inline(k)}</li>`).join('')}</ul></section>
       <section class="box"><h2>לתרגל את היחידה</h2><ul class="plain"><li><a href="#quiz" data-preset="mcq" data-u="${id}">${C.mcq[id].length} שאלות אמריקאיות</a></li><li><a href="#truefalse" data-preset="tf" data-u="${id}">${C.tf[id].length} סעיפי נכון / לא נכון</a></li><li><a href="#cards" data-cards="${id}">${C.cards[id].length} כרטיסיות</a></li>${pr.map((p) => `<li><a href="#prob-${p.id}">${inline(p.title)}</a> <small>${C.levels[p.d]}</small></li>`).join('')}</ul>${st.seen ? `<p class="hint">עד עכשיו: ${st.acc}% הצלחה.</p>` : ''}</section>
@@ -96,7 +96,7 @@
     const head = `<header class="top"><h1>כרטיסיות</h1><div class="filters"><select id="fc-unit" aria-label="נושא"><option value="">כל הנושאים</option>${C.units.map((u) => `<option value="${u.id}"${fc.u === u.id ? ' selected' : ''}>${flat(u.title)}</option>`).join('')}</select>
       <div class="seg" role="group"><button type="button" data-fcall="0" aria-pressed="${!fc.all}">לחזרה היום</button><button type="button" data-fcall="1" aria-pressed="${fc.all}">כל הכרטיסיות</button></div></div></header>`;
     if (!f) return `${head}<section class="panel empty"><h2>${fc.done ? `סיימת ${fc.done} כרטיסיות` : 'אין כרטיסיות לחזרה כרגע'}</h2><p>הכרטיסיות חוזרות לפי הדירוג: מיד, אחרי יום, 3 ימים או שבוע.</p><button data-fcall="1">לעבור על כל הכרטיסיות</button></section>`;
-    return `${head}<p class="meta">${fc.i + 1} מתוך ${fc.list.length} · ${inline(C.unit[f.u].title)} ${C.unit[f.u].inf ? inf : ''}</p>
+    return `${head}<p class="meta">${fc.i + 1} מתוך ${fc.list.length} · ${inline(C.unit[f.u].title)} ${f.inf ? inf : ''}</p>
       <button type="button" id="card" class="card ${fc.flip ? 'flip' : ''}" aria-live="polite"><div class="front">${inline(f.front)}</div>${fc.flip ? `<div class="back">${inline(f.back)}</div>` : '<small>רווח או לחיצה להפוך</small>'}</button>
       <div class="grades">${GRADES.map(([l], i) => `<button type="button" data-grade="${i}" ${fc.flip ? '' : 'disabled'}><kbd>${i + 1}</kbd> ${l}</button>`).join('')}</div>`;
   }
@@ -110,13 +110,13 @@
 
   /* ---------- דף נוסחאות ---------- */
   const sh = { q: '', t: '', u: '' };
-  const sheetAll = () => C.sheet.map(([u, t, h, b]) => ({ u, t, h, b }))
+  const sheetAll = () => C.sheet.map(([u, t, h, b, i]) => ({ u, t, h, b, inf: i || C.unit[u].inf }))
     .concat(C.units.flatMap((u) => u.key.map((b) => ({ u: u.id, t: 'עובדה', h: '', b })).concat(u.traps.map((b) => ({ u: u.id, t: 'מלכודת', h: '', b })))));
   const plain = (s) => s.replace(/[$*\\{}_^]/g, '').toLowerCase();
   function sheetCards() {
     const q = plain(sh.q.trim());
     const list = sheetAll().filter((x) => (!sh.t || x.t === sh.t) && (!sh.u || x.u === sh.u) && (!q || plain(`${x.h} ${x.b} ${C.unit[x.u].title} ${C.unit[x.u].en}`).includes(q)));
-    return list.length ? list.map((x) => `<article class="sc ${x.t === 'מלכודת' ? 'trap' : ''}"><p class="meta">${x.t} · <a href="#unit-${x.u}">${inline(C.unit[x.u].title)}</a> ${C.unit[x.u].inf ? inf : ''}</p>${x.h ? `<h2>${inline(x.h)}</h2>` : ''}${rich(x.b)}</article>`).join('') : '<p class="empty">לא נמצא. נסו מילה אחרת או הסירו סינון.</p>';
+    return list.length ? list.map((x) => `<article class="sc ${x.t === 'מלכודת' ? 'trap' : ''}"><p class="meta">${x.t} · <a href="#unit-${x.u}">${inline(C.unit[x.u].title)}</a> ${x.inf ? inf : ''}</p>${x.h ? `<h2>${inline(x.h)}</h2>` : ''}${rich(x.b)}</article>`).join('') : '<p class="empty">לא נמצא. נסו מילה אחרת או הסירו סינון.</p>';
   }
   function sheet() {
     const types = [...new Set(sheetAll().map((x) => x.t))];
@@ -144,7 +144,7 @@
   }
   function problem(id) {
     const p = C.prob[id], i = C.problems.indexOf(p), nx = C.problems[i + 1], u = C.unit[p.u];
-    return `<article class="question"><p class="meta"><a href="#problems">כל השאלות</a> · <a href="#unit-${p.u}">${inline(u.title)}</a> · ${C.levels[p.d]} · בהשראת ${inline(p.src)} ${u.inf ? inf : ''}</p><h1>${inline(p.title)}</h1>${problemBody(p)}
+    return `<article class="question"><p class="meta"><a href="#problems">כל השאלות</a> · <a href="#unit-${p.u}">${inline(u.title)}</a> · ${C.levels[p.d]} · בהשראת ${inline(p.src)} ${p.inf ? inf : ''}</p><h1>${inline(p.title)}</h1>${problemBody(p)}
       <label for="pn-${id}" class="lbl">טיוטה</label><textarea id="pn-${id}" data-pnote="${id}" rows="5" placeholder="רעיון, גאדג׳ט, נקודות לבדיקה. נשמר אוטומטית.">${esc(S.s.pnotes[id] || '')}</textarea>
       <div class="row"><span>איך הלך?</span><div class="seg" role="group">${Object.entries(PS).map(([k, l]) => `<button type="button" data-ps="${k}" data-p="${id}" aria-pressed="${S.s.probs[id] === k}">${l}</button>`).join('')}</div></div></article>
       <nav class="pn"><span></span>${nx ? `<a href="#prob-${nx.id}">הבאה: ${inline(nx.title)}</a>` : ''}</nav>`;

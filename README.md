@@ -9,11 +9,11 @@ An interactive Hebrew study guide for a university **complexity theory** final e
 | | |
 |---|---|
 | **11 topic units** | From time complexity to BPP and hardness of approximation, each with key facts and common exam traps |
-| **148 multiple-choice questions** | Every distractor has its own explanation of why it is wrong |
-| **92 true/false claims** | With a short justification, in the format of the exam's first question |
-| **44 proof problems** | Filtered by topic and difficulty; hints open one at a time, then the full solution |
+| **170 multiple-choice questions** | Every distractor has its own explanation of why it is wrong |
+| **110 true/false claims** | With a short justification, in the format of the exam's first question |
+| **54 proof problems** | Filtered by topic and difficulty; hints open one at a time, then the full solution |
 | **3 practice exams** | 3 hours, 100 points, self-graded against the solutions |
-| **109 flashcards** | `Space` flips, `1`–`4` grades and schedules the next review |
+| **127 flashcards** | `Space` flips, `1`–`4` grades and schedules the next review |
 | **Cheat sheet** | Searchable and filterable by type and topic |
 | **Mistake log** | Wrong answers are collected automatically and leave the queue after two correct answers in a row |
 | **Lab** | Live 3SAT → CLIQUE reduction, Savitch recursion stack, and an exact probability-amplification calculator |
@@ -31,7 +31,7 @@ npm run build   # one self-contained file: dist/complexity-study-guide.html
 
 ## Checking the math
 
-A study guide with a wrong reduction is worse than none. `scripts/verify-reductions.mjs` implements 19 of the reductions taught on the site and compares source and target answers by brute force on hundreds of small random instances. It does not replace a proof, but it catches an off-by-one in `k` or a broken gadget. `scripts/validate.mjs` checks the structure of all the content, and both run in CI.
+A study guide with a wrong reduction is worse than none. `scripts/verify-reductions.mjs` implements 22 of the reductions taught on the site and compares source and target answers by brute force on hundreds of small random instances. It does not replace a proof, but it catches an off-by-one in `k` or a broken gadget. `scripts/validate.mjs` checks the structure of all the content, and both run in CI.
 
 ## Structure
 
@@ -54,4 +54,4 @@ The least obvious part is text rendering: formulas such as `{⟨φ⟩ : φ אי�
 
 - Unofficial, and not affiliated with any university or course staff.
 - Questions were written for this project. "בהשראת" marks the past exam or exercise that inspired a question. No course files are included.
-- Units marked **[INFERRED]** (randomised algorithms, approximation) were completed from past exams rather than lecture material, and may differ from the lectures in constants and conventions.
+- Content follows the semester's lectures. Anything marked **[INFERRED]** (approximation, and parts of the randomised-algorithms unit such as the Chernoff analysis) was completed from past exams because it had not been taught yet, and may differ from the lectures in constants and conventions.

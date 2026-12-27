@@ -173,18 +173,21 @@
 
   /* ---------- אינדקס פריטים ---------- */
   C.unit = Object.fromEntries(C.units.map((u) => [u.id, u]));
+  // האם פריט הושלם ממבחנים ולא מהרצאה: כל היחידה (inf) או פריט שרשום ב-inferred שלה.
+  const inferred = (u, kind, i) => !!u.inf || ((u.inferred || {})[kind] || []).includes(i);
   C.items = {};
   C.units.forEach((u) => {
     (C.mcq[u.id] || []).forEach((q, i) => {
       const id = `m-${u.id}-${i}`;
-      C.items[id] = { id, u: u.id, kind: 'mcq', q: q[0], opts: [[q[1], q[2], true], ...q[3].map((d) => [d[0], d[1], false])], d: q[4], src: q[5] || '' };
+      C.items[id] = { id, u: u.id, kind: 'mcq', q: q[0], opts: [[q[1], q[2], true], ...q[3].map((d) => [d[0], d[1], false])], d: q[4], src: q[5] || '', inf: inferred(u, 'mcq', i) };
     });
     (C.tf[u.id] || []).forEach((q, i) => {
       const id = `t-${u.id}-${i}`;
-      C.items[id] = { id, u: u.id, kind: 'tf', q: q[0], truth: q[1], why: q[2], d: q[3], src: q[4] || '' };
+      C.items[id] = { id, u: u.id, kind: 'tf', q: q[0], truth: q[1], why: q[2], d: q[3], src: q[4] || '', inf: inferred(u, 'tf', i) };
     });
   });
-  C.flash = C.units.flatMap((u) => (C.cards[u.id] || []).map((c, i) => ({ id: `f-${u.id}-${i}`, u: u.id, front: c[0], back: c[1] })));
+  C.flash = C.units.flatMap((u) => (C.cards[u.id] || []).map((c, i) => ({ id: `f-${u.id}-${i}`, u: u.id, front: c[0], back: c[1], inf: inferred(u, 'cards', i) })));
+  C.problems.forEach((p) => { p.inf = inferred(C.unit[p.u], 'problems', p.id); });
   C.prob = Object.fromEntries(C.problems.map((p) => [p.id, p]));
   C.levels = { 1: 'בסיס', 2: 'בינוני', 3: 'מאתגר' };
   C.statuses = { 0: 'לא התחלתי', 1: 'בחזרה', 2: 'שולט/ת' };

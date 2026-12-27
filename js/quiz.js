@@ -92,7 +92,7 @@
       <div class="track"><i style="width:${100 * (run.i + (done ? 1 : 0)) / run.list.length}%"></i></div>
       <span>${run.streak ? `רצף ${run.res.filter((r) => r.ok).length}` : `${run.i + 1} מתוך ${run.list.length}`}</span>${run.end && !done ? '<b id="clock"></b>' : ''}</div>
     <article class="question">
-      <p class="meta">${inline(u.title)} · ${C.levels[it.d]}${it.src ? ` · בהשראת ${inline(it.src)}` : ''}${u.inf ? ' · <span class="inf" dir="ltr">[INFERRED]</span>' : ''}</p>
+      <p class="meta">${inline(u.title)} · ${C.levels[it.d]}${it.src ? ` · בהשראת ${inline(it.src)}` : ''}${it.inf ? ' · <span class="inf" dir="ltr">[INFERRED]</span>' : ''}</p>
       <div class="stem">${rich(it.q)}</div>
       ${it.kind === 'tf' && !done ? '<textarea id="tf-note" rows="2" placeholder="ההנמקה שלי במשפט (לא חובה)"></textarea>' : ''}
       <ol class="opts ${it.kind}">${opts}</ol>
