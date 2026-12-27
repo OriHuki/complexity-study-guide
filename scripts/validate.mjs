@@ -7,6 +7,17 @@ const text = (where, s) => {
   for (const line of s.split('\n')) if ((line.match(/\$/g) || []).length % 2) bad(`${where}: מספר אי-זוגי של $ : ${line.slice(0, 60)}`);
   if (((s.match(/\*\*/g) || []).length) % 2) bad(`${where}: הדגשה לא סגורה`);
   if (/undefined|\.\.\.$/.test(s)) bad(`${where}: טקסט חשוד`);
+  for (const line of s.replace(/\\/g, '').split('\n')) {
+    const t = line.split('$');
+    t.forEach((x, i) => {
+      if (i % 2) {
+        if (/[א-ת]/.test(x)) bad(`${where}: עברית בתוך ביטוי: ${x}`);
+        if (/[א-ת]/.test(line) && /[⇒⇔→=≤≥<>∈]\s*$|^\s*[⇒⇔→]/.test(x)) bad(`${where}: ביטוי קטוע ליד עברית: ${x}`);
+        let d = 0; for (const c of x) d += '{⟨[('.includes(c) ? 1 : '}⟩])'.includes(c) ? -1 : 0;
+        if (d) bad(`${where}: סוגריים לא מאוזנים: ${x}`);
+      } else if (/[א-ת]/.test(line) && x.replace(/[A-Za-z0-9] ?[→⇒⇔↔] ?[A-Za-z0-9]/g, '').match(/[→⇒⇔↔]/)) bad(`${where}: חץ בתוך משפט עברי: ${line.slice(0, 60)}`);
+    });
+  }
   const html = C.text.rich(s);
   if (/\$|\\/.test(html)) bad(`${where}: סימון שלא רונדר`);
 };

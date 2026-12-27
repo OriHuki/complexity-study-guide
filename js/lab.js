@@ -30,7 +30,7 @@
     edges.sort((p, q) => p[4] - q[4]);
     const val = {};
     if (sol) sol.forEach((j, i) => { const l = st.cl[i][j]; val[l.replace('¬', '')] = l[0] !== '¬'; });
-    return `<section class="panel"><h2>3SAT ≤ CLIQUE בפעולה</h2>
+    return `<section class="panel"><h2>${inline('הרדוקציה 3SAT ≤ CLIQUE בפעולה')}</h2>
       <p>כל מופע של ליטרל הוא קודקוד. קשת מחברת מופעים מפסוקיות שונות שאינם סותרים. קליקה בגודל 3 היא בחירה עקבית של ליטרל אמת מכל פסוקית. שנו את הנוסחה:</p>
       <div class="formula" dir="ltr">${st.cl.map((c, i) => `<span>(${c.map((l, j) => `<select id="lit-${i}-${j}" aria-label="פסוקית ${i + 1}, ליטרל ${j + 1}">${LITS.map((x) => `<option${x === l ? ' selected' : ''}>${x}</option>`).join('')}</select>`).join(' ∨ ')})</span>`).join(' ∧ ')}</div>
       <svg viewBox="0 0 500 320" class="graph" role="img" aria-label="הגרף שנוצר מהנוסחה">
@@ -68,7 +68,7 @@
   function savitch() {
     trace = trace || C.canYieldTrace(0, 7, 8);
     const s = trace.log[Math.min(st.step, trace.log.length - 1)], v = (i) => `c${'₀₁₂₃₄₅₆₇'[i]}`;
-    return `<section class="panel"><h2>Savitch: מה באמת נשמר בזיכרון</h2>
+    return `<section class="panel"><h2>${inline('משפט Savitch: מה באמת נשמר בזיכרון')}</h2>
       <p>הגרף: <bdi dir="ltr" class="m">c₀→c₁→c₂→c₃, c₁→c₄→c₅→c₆→c₇</bdi>. שואלים אם אפשר להגיע מ-<bdi dir="ltr">c₀</bdi> ל-<bdi dir="ltr">c₇</bdi> ב-8 צעדים. כל שורה היא קריאה פתוחה. שימו לב שהמחסנית לא עוברת 4 רמות, למרות מאות הקריאות.</p>
       <div class="stack" dir="ltr">${s.stack.map((f, i) => `<div style="margin-left:${i * 6}%">CANYIELD(${v(f[0])}, ${v(f[1])}, ${f[2]})${f[3] !== null ? ` &nbsp; mid = ${v(f[3])}` : ''}${i === s.stack.length - 1 ? ` <b class="${s.ok ? 'y' : 'n'}">${s.ok ? 'yes' : 'no'}</b>` : ''}</div>`).join('')}</div>
       <input type="range" id="lab-step" min="0" max="${trace.log.length - 1}" value="${st.step}" aria-label="צעד בחישוב">
@@ -96,11 +96,11 @@
     const slider = (id, l, v, mn, mx, suf) => `<label for="${id}">${l} <output>${v}${suf}</output></label><input type="range" id="${id}" min="${mn}" max="${mx}" value="${v}">`;
     return `<section class="panel"><h2>הגברה: כמה חזרות צריך?</h2>
       <p>קבעו את הסתברות הקבלה בשני המקרים ואת מספר החזרות. נסו פער קטן, ונסו כלל ${inline('**OR**')} כשהצד השני אינו 0.</p>
-      <div class="sliders"><div>${slider('lab-pyes', 'סיכוי קבלה, x בשפה', st.pyes, 1, 100, '%')}</div><div>${slider('lab-pno', 'סיכוי קבלה, x לא בשפה', st.pno, 0, 99, '%')}</div><div>${slider('lab-k', 'מספר חזרות', st.k, 1, 401, '')}</div></div>
-      <div class="seg" role="group"><button type="button" data-rule="maj" aria-pressed="${st.rule === 'maj'}">סף באמצע הפער</button><button type="button" data-rule="or" aria-pressed="${st.rule === 'or'}">OR (מספיקה קבלה אחת)</button></div>
-      <div class="bars"><div><span>מקבלים כש-x בשפה</span><div class="track"><i style="width:${100 * y}%"></i></div><b dir="ltr">${pct(y)}</b></div>
-      <div><span>מקבלים כש-x לא בשפה</span><div class="track bad"><i style="width:${100 * n}%"></i></div><b dir="ltr">${pct(n)}</b></div></div>
-      <p class="answer">${a <= b ? 'אין פער חיובי, ולכן אין מה להגביר.' : n === 0 && y >= 0.5 ? 'עומד בתנאי RP: טעות חד-צדדית, והצלחה לפחות חצי.' : good ? 'עומד בתנאי BPP: לפחות 2/3 מול לכל היותר 1/3.' : 'עדיין לא עומד בתנאי BPP. הוסיפו חזרות או שנו כלל.'}</p></section>`;
+      <div class="sliders"><div>${slider('lab-pyes', inline('סיכוי קבלה כש-$x$ בשפה'), st.pyes, 1, 100, '%')}</div><div>${slider('lab-pno', inline('סיכוי קבלה כש-$x$ לא בשפה'), st.pno, 0, 99, '%')}</div><div>${slider('lab-k', 'מספר חזרות', st.k, 1, 401, '')}</div></div>
+      <div class="seg" role="group"><button type="button" data-rule="maj" aria-pressed="${st.rule === 'maj'}">סף באמצע הפער</button><button type="button" data-rule="or" aria-pressed="${st.rule === 'or'}">${inline('OR (מספיקה קבלה אחת)')}</button></div>
+      <div class="bars"><div><span>${inline('מקבלים כש-$x$ בשפה')}</span><div class="track"><i style="width:${100 * y}%"></i></div><b dir="ltr">${pct(y)}</b></div>
+      <div><span>${inline('מקבלים כש-$x$ לא בשפה')}</span><div class="track bad"><i style="width:${100 * n}%"></i></div><b dir="ltr">${pct(n)}</b></div></div>
+      <p class="answer">${a <= b ? 'אין פער חיובי, ולכן אין מה להגביר.' : n === 0 && y >= 0.5 ? inline('עומד בתנאי RP: טעות חד-צדדית, והצלחה לפחות חצי.') : good ? inline('עומד בתנאי BPP: לפחות 2/3 מול לכל היותר 1/3.') : inline('עדיין לא עומד בתנאי BPP. הוסיפו חזרות או שנו כלל.')}</p></section>`;
   }
 
   C.lab = {

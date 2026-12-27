@@ -1,6 +1,6 @@
 // מסכים, ניתוב לפי hash ואירועים.
 (function () {
-  const C = window.CSG, S = C.store, { esc, inline, rich } = C.text;
+  const C = window.CSG, S = C.store, { esc, inline, rich, flat } = C.text;
   const $ = (id) => document.getElementById(id);
   const main = $('main');
   const nav = [
@@ -48,7 +48,7 @@
         <label class="date" for="exam-date">תאריך המבחן <input type="date" id="exam-date" value="${esc(S.s.examDate || C.config.examDate)}"></label>
         <h2>מה עכשיו</h2>
         <ul class="todo">
-          <li><a href="#unit-${n.id}"><b>${esc(n.title)}</b><span>היחידה הבאה לפי משקל במבחן ומה שעוד לא סומן</span></a></li>
+          <li><a href="#unit-${n.id}"><b>${inline(n.title)}</b><span>היחידה הבאה לפי משקל במבחן ומה שעוד לא סומן</span></a></li>
           <li><a href="#cards"><b>${dueCards().length} כרטיסיות לחזרה</b><span>רווח להפוך, 1 עד 4 לדרג</span></a></li>
           <li><a href="#${q ? 'review' : 'quiz'}"><b>${q ? `${q} שאלות בתור החזרה` : 'סבב של 10 אמריקאיות'}</b><span>${q ? 'טעויות שעוד לא תוקנו פעמיים' : 'עם הסבר לכל מסיח'}</span></a></li>
         </ul></div>
@@ -62,7 +62,7 @@
   function unitList(title) {
     return `<section><h2>${title}</h2><ol class="units">${C.units.map((u) => {
       const st = C.unitStats(u.id);
-      return `<li><a href="#unit-${u.id}"><b>${esc(u.title)}</b> ${u.inf ? inf : ''}<span dir="ltr" class="en">${esc(u.en)}</span></a>
+      return `<li><a href="#unit-${u.id}"><b>${inline(u.title)}</b> ${u.inf ? inf : ''}<span dir="ltr" class="en">${esc(u.en)}</span></a>
         <div class="w" title="משקל במבחנים" aria-label="משקל ${u.weight} מתוך 3">${[1, 2, 3].map((i) => `<i class="${i <= u.weight ? 'on' : ''}"></i>`).join('')}</div>
         <div class="acc">${st.seen ? `${st.acc}% הצלחה, ${st.seen}/${st.total}` : `${st.total} שאלות`}</div>${statusBtn(u.id)}</li>`;
     }).join('')}</ol><p class="hint">שלוש הנקודות: משקל במבחנים של 2023–2025. לחיצה על הסטטוס מחליפה אותו.</p></section>`;
@@ -72,15 +72,15 @@
   function unit(id) {
     const u = C.unit[id], i = C.units.indexOf(u), st = C.unitStats(id), pr = C.problems.filter((p) => p.u === id);
     const prev = C.units[i - 1], next = C.units[i + 1];
-    return `<header class="top"><p class="meta"><a href="#learn">כל הנושאים</a> · יחידה ${i + 1} · ${esc(u.src)}</p><h1>${esc(u.title)}</h1><p dir="ltr" class="en">${esc(u.en)}</p>
-      <div class="go">${statusBtn(id)}<small>${esc(u.weightNote)}</small></div></header>
+    return `<header class="top"><p class="meta"><a href="#learn">כל הנושאים</a> · יחידה ${i + 1} · ${inline(u.src)}</p><h1>${inline(u.title)}</h1><p dir="ltr" class="en">${esc(u.en)}</p>
+      <div class="go">${statusBtn(id)}<small>${inline(u.weightNote)}</small></div></header>
       ${u.inf ? `<p class="notice">${inf} היחידה הושלמה ממבחני עבר ופתרונותיהם, כי הנושא עוד לא הופיע במצגות שהיו זמינות. ההגדרות בהרצאה עשויות להשתמש בקבועים אחרים.</p>` : ''}
       <div class="cols"><article class="prose">${u.sections.map((s) => `<h2>${inline(s.h)}</h2>${rich(s.b)}`).join('')}</article>
       <aside><section class="box key"><h2>לזכור</h2><ul>${u.key.map((k) => `<li>${inline(k)}</li>`).join('')}</ul></section>
       <section class="box trap"><h2>מלכודות במבחן</h2><ul>${u.traps.map((k) => `<li>${inline(k)}</li>`).join('')}</ul></section>
-      <section class="box"><h2>לתרגל את היחידה</h2><ul class="plain"><li><a href="#quiz" data-preset="mcq" data-u="${id}">${C.mcq[id].length} שאלות אמריקאיות</a></li><li><a href="#truefalse" data-preset="tf" data-u="${id}">${C.tf[id].length} סעיפי נכון / לא נכון</a></li><li><a href="#cards" data-cards="${id}">${C.cards[id].length} כרטיסיות</a></li>${pr.map((p) => `<li><a href="#prob-${p.id}">${esc(p.title)}</a> <small>${C.levels[p.d]}</small></li>`).join('')}</ul>${st.seen ? `<p class="hint">עד עכשיו: ${st.acc}% הצלחה.</p>` : ''}</section>
+      <section class="box"><h2>לתרגל את היחידה</h2><ul class="plain"><li><a href="#quiz" data-preset="mcq" data-u="${id}">${C.mcq[id].length} שאלות אמריקאיות</a></li><li><a href="#truefalse" data-preset="tf" data-u="${id}">${C.tf[id].length} סעיפי נכון / לא נכון</a></li><li><a href="#cards" data-cards="${id}">${C.cards[id].length} כרטיסיות</a></li>${pr.map((p) => `<li><a href="#prob-${p.id}">${inline(p.title)}</a> <small>${C.levels[p.d]}</small></li>`).join('')}</ul>${st.seen ? `<p class="hint">עד עכשיו: ${st.acc}% הצלחה.</p>` : ''}</section>
       <section class="box"><h2><label for="note-${id}">ההערות שלי</label></h2><textarea id="note-${id}" data-note="${id}" rows="6" placeholder="נשמר אוטומטית">${esc(S.s.notes[id] || '')}</textarea></section></aside></div>
-      <nav class="pn">${prev ? `<a href="#unit-${prev.id}">הקודמת: ${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a href="#unit-${next.id}">הבאה: ${esc(next.title)}</a>` : ''}</nav>`;
+      <nav class="pn">${prev ? `<a href="#unit-${prev.id}">הקודמת: ${inline(prev.title)}</a>` : '<span></span>'}${next ? `<a href="#unit-${next.id}">הבאה: ${inline(next.title)}</a>` : ''}</nav>`;
   }
 
   /* ---------- כרטיסיות ---------- */
@@ -93,10 +93,10 @@
   function cards() {
     if (!fc.list) buildDeck();
     const f = fc.list[fc.i];
-    const head = `<header class="top"><h1>כרטיסיות</h1><div class="filters"><select id="fc-unit" aria-label="נושא"><option value="">כל הנושאים</option>${C.units.map((u) => `<option value="${u.id}"${fc.u === u.id ? ' selected' : ''}>${esc(u.title)}</option>`).join('')}</select>
+    const head = `<header class="top"><h1>כרטיסיות</h1><div class="filters"><select id="fc-unit" aria-label="נושא"><option value="">כל הנושאים</option>${C.units.map((u) => `<option value="${u.id}"${fc.u === u.id ? ' selected' : ''}>${flat(u.title)}</option>`).join('')}</select>
       <div class="seg" role="group"><button type="button" data-fcall="0" aria-pressed="${!fc.all}">לחזרה היום</button><button type="button" data-fcall="1" aria-pressed="${fc.all}">כל הכרטיסיות</button></div></div></header>`;
     if (!f) return `${head}<section class="panel empty"><h2>${fc.done ? `סיימת ${fc.done} כרטיסיות` : 'אין כרטיסיות לחזרה כרגע'}</h2><p>הכרטיסיות חוזרות לפי הדירוג: מיד, אחרי יום, 3 ימים או שבוע.</p><button data-fcall="1">לעבור על כל הכרטיסיות</button></section>`;
-    return `${head}<p class="meta">${fc.i + 1} מתוך ${fc.list.length} · ${esc(C.unit[f.u].title)} ${C.unit[f.u].inf ? inf : ''}</p>
+    return `${head}<p class="meta">${fc.i + 1} מתוך ${fc.list.length} · ${inline(C.unit[f.u].title)} ${C.unit[f.u].inf ? inf : ''}</p>
       <button type="button" id="card" class="card ${fc.flip ? 'flip' : ''}" aria-live="polite"><div class="front">${inline(f.front)}</div>${fc.flip ? `<div class="back">${inline(f.back)}</div>` : '<small>רווח או לחיצה להפוך</small>'}</button>
       <div class="grades">${GRADES.map(([l], i) => `<button type="button" data-grade="${i}" ${fc.flip ? '' : 'disabled'}><kbd>${i + 1}</kbd> ${l}</button>`).join('')}</div>`;
   }
@@ -116,13 +116,13 @@
   function sheetCards() {
     const q = plain(sh.q.trim());
     const list = sheetAll().filter((x) => (!sh.t || x.t === sh.t) && (!sh.u || x.u === sh.u) && (!q || plain(`${x.h} ${x.b} ${C.unit[x.u].title} ${C.unit[x.u].en}`).includes(q)));
-    return list.length ? list.map((x) => `<article class="sc ${x.t === 'מלכודת' ? 'trap' : ''}"><p class="meta">${x.t} · <a href="#unit-${x.u}">${esc(C.unit[x.u].title)}</a> ${C.unit[x.u].inf ? inf : ''}</p>${x.h ? `<h2>${inline(x.h)}</h2>` : ''}${rich(x.b)}</article>`).join('') : '<p class="empty">לא נמצא. נסו מילה אחרת או הסירו סינון.</p>';
+    return list.length ? list.map((x) => `<article class="sc ${x.t === 'מלכודת' ? 'trap' : ''}"><p class="meta">${x.t} · <a href="#unit-${x.u}">${inline(C.unit[x.u].title)}</a> ${C.unit[x.u].inf ? inf : ''}</p>${x.h ? `<h2>${inline(x.h)}</h2>` : ''}${rich(x.b)}</article>`).join('') : '<p class="empty">לא נמצא. נסו מילה אחרת או הסירו סינון.</p>';
   }
   function sheet() {
     const types = [...new Set(sheetAll().map((x) => x.t))];
-    return `<header class="top"><h1>דף נוסחאות</h1><div class="filters"><input type="search" id="sh-q" value="${esc(sh.q)}" placeholder="חיפוש: Savitch, padding, קליקה" aria-label="חיפוש">
+    return `<header class="top"><h1>דף נוסחאות</h1><div class="filters"><input type="search" id="sh-q" value="${esc(sh.q)}" placeholder="${flat('חיפוש: Savitch, padding, קליקה')}" aria-label="חיפוש">
       <select id="sh-t" aria-label="סוג"><option value="">כל הסוגים</option>${types.map((t) => `<option${sh.t === t ? ' selected' : ''}>${t}</option>`).join('')}</select>
-      <select id="sh-u" aria-label="נושא"><option value="">כל הנושאים</option>${C.units.map((u) => `<option value="${u.id}"${sh.u === u.id ? ' selected' : ''}>${esc(u.title)}</option>`).join('')}</select></div></header><div class="sheet" id="sheet">${sheetCards()}</div>`;
+      <select id="sh-u" aria-label="נושא"><option value="">כל הנושאים</option>${C.units.map((u) => `<option value="${u.id}"${sh.u === u.id ? ' selected' : ''}>${flat(u.title)}</option>`).join('')}</select></div></header><div class="sheet" id="sheet">${sheetCards()}</div>`;
   }
 
   /* ---------- שאלות פתוחות ---------- */
@@ -130,8 +130,8 @@
   const PS = { solo: 'פתרתי לבד', hint: 'פתרתי עם רמז', fail: 'לא הצלחתי' };
   function problems() {
     const list = C.problems.filter((p) => (!pf.u || p.u === pf.u) && (!pf.d || p.d === +pf.d) && (!pf.s || (pf.s === 'none' ? !S.s.probs[p.id] : S.s.probs[p.id] === pf.s)));
-    const sel = (id, l, v, o) => `<select id="${id}" aria-label="${l}"><option value="">${l}</option>${o.map(([a, b]) => `<option value="${a}"${String(v) === String(a) ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
-    const row = (p) => `<li><a href="#prob-${p.id}"><b>${esc(p.title)}</b><span>${esc(C.unit[p.u].title)}</span></a><span class="lv l${p.d}">${C.levels[p.d]}</span><span class="ps ${S.s.probs[p.id] || ''}">${PS[S.s.probs[p.id]] || ''}</span></li>`;
+    const sel = (id, l, v, o) => `<select id="${id}" aria-label="${l}"><option value="">${l}</option>${o.map(([a, b]) => `<option value="${a}"${String(v) === String(a) ? ' selected' : ''}>${flat(b)}</option>`).join('')}</select>`;
+    const row = (p) => `<li><a href="#prob-${p.id}"><b>${inline(p.title)}</b><span>${inline(C.unit[p.u].title)}</span></a><span class="lv l${p.d}">${C.levels[p.d]}</span><span class="ps ${S.s.probs[p.id] || ''}">${PS[S.s.probs[p.id]] || ''}</span></li>`;
     return `<header class="top"><h1>שאלות עם רמזים</h1><p>${C.problems.length} שאלות הוכחה בסגנון המבחן. קודם מנסים, אחר כך רמז אחד בכל פעם, ורק בסוף הפתרון.</p><div class="filters">${sel('pf-u', 'כל הנושאים', pf.u, C.units.map((u) => [u.id, u.title]))}${sel('pf-d', 'כל הרמות', pf.d, Object.entries(C.levels))}${sel('pf-s', 'כל המצבים', pf.s, [['none', 'עוד לא ניסיתי'], ...Object.entries(PS)])}</div></header>
       ${list.length ? `<ul class="plist">${list.map(row).join('')}</ul>` : '<p class="empty">אין שאלות שמתאימות לסינון.</p>'}`;
   }
@@ -144,10 +144,10 @@
   }
   function problem(id) {
     const p = C.prob[id], i = C.problems.indexOf(p), nx = C.problems[i + 1], u = C.unit[p.u];
-    return `<article class="question"><p class="meta"><a href="#problems">כל השאלות</a> · <a href="#unit-${p.u}">${esc(u.title)}</a> · ${C.levels[p.d]} · בהשראת ${esc(p.src)} ${u.inf ? inf : ''}</p><h1>${esc(p.title)}</h1>${problemBody(p)}
+    return `<article class="question"><p class="meta"><a href="#problems">כל השאלות</a> · <a href="#unit-${p.u}">${inline(u.title)}</a> · ${C.levels[p.d]} · בהשראת ${inline(p.src)} ${u.inf ? inf : ''}</p><h1>${inline(p.title)}</h1>${problemBody(p)}
       <label for="pn-${id}" class="lbl">טיוטה</label><textarea id="pn-${id}" data-pnote="${id}" rows="5" placeholder="רעיון, גאדג׳ט, נקודות לבדיקה. נשמר אוטומטית.">${esc(S.s.pnotes[id] || '')}</textarea>
       <div class="row"><span>איך הלך?</span><div class="seg" role="group">${Object.entries(PS).map(([k, l]) => `<button type="button" data-ps="${k}" data-p="${id}" aria-pressed="${S.s.probs[id] === k}">${l}</button>`).join('')}</div></div></article>
-      <nav class="pn"><span></span>${nx ? `<a href="#prob-${nx.id}">הבאה: ${esc(nx.title)}</a>` : ''}</nav>`;
+      <nav class="pn"><span></span>${nx ? `<a href="#prob-${nx.id}">הבאה: ${inline(nx.title)}</a>` : ''}</nav>`;
   }
 
   /* ---------- מבחנים ---------- */
@@ -181,12 +181,12 @@
     const by = {}; all.forEach((w) => { by[w.it.u] = (by[w.it.u] || 0) + w.times; });
     const max = Math.max(1, ...Object.values(by));
     return `<header class="top"><h1>יומן טעויות</h1><p>כל תשובה שגויה נרשמת כאן לבד. אחרי שתי תשובות נכונות ברצף היא מסומנת כמתוקנת ויוצאת מתור החזרה.</p></header>
-      ${all.length || failed.length ? `<section class="panel"><h2>איפה הכי הרבה טעויות</h2><div class="bars">${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([u, n]) => `<div><span>${esc(C.unit[u].title)}</span><div class="track bad"><i style="width:${100 * n / max}%"></i></div><b>${n}</b></div>`).join('')}</div></section>
-      <div class="filters"><select id="mf-u" aria-label="נושא"><option value="">כל הנושאים</option>${C.units.map((u) => `<option value="${u.id}"${mf.u === u.id ? ' selected' : ''}>${esc(u.title)}</option>`).join('')}</select>
+      ${all.length || failed.length ? `<section class="panel"><h2>איפה הכי הרבה טעויות</h2><div class="bars">${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([u, n]) => `<div><span>${inline(C.unit[u].title)}</span><div class="track bad"><i style="width:${100 * n / max}%"></i></div><b>${n}</b></div>`).join('')}</div></section>
+      <div class="filters"><select id="mf-u" aria-label="נושא"><option value="">כל הנושאים</option>${C.units.map((u) => `<option value="${u.id}"${mf.u === u.id ? ' selected' : ''}>${flat(u.title)}</option>`).join('')}</select>
         <div class="seg" role="group"><button type="button" data-mfall="0" aria-pressed="${!mf.all}">פתוחות</button><button type="button" data-mfall="1" aria-pressed="${mf.all}">הכול</button></div>${C.queue().length ? '<a class="btn primary" href="#review">לתרגל את התור</a>' : ''}</div>
-      ${list.map((w) => `<article class="mist ${w.fixed >= 2 ? 'fixed' : ''}"><p class="meta">${fmt(w.at)} · <a href="#unit-${w.it.u}">${esc(C.unit[w.it.u].title)}</a> · ${w.times === 1 ? 'טעות אחת' : `${w.times} טעויות`}${w.fixed >= 2 ? ' · תוקן' : w.fixed ? ' · נשארה תשובה נכונה אחת' : ''}</p>
+      ${list.map((w) => `<article class="mist ${w.fixed >= 2 ? 'fixed' : ''}"><p class="meta">${fmt(w.at)} · <a href="#unit-${w.it.u}">${inline(C.unit[w.it.u].title)}</a> · ${w.times === 1 ? 'טעות אחת' : `${w.times} טעויות`}${w.fixed >= 2 ? ' · תוקן' : w.fixed ? ' · נשארה תשובה נכונה אחת' : ''}</p>
         <div class="stem">${rich(w.it.q)}</div><p><b>ענית:</b> ${inline(w.chosen)}</p><p><b>נכון:</b> ${w.it.kind === 'tf' ? (w.it.truth ? 'הטענה נכונה. ' : 'הטענה לא נכונה. ') + inline(w.it.why) : `${inline(w.it.opts[0][0])}. ${inline(w.it.opts[0][1])}`}</p></article>`).join('') || '<p class="empty">אין טעויות פתוחות בסינון הזה.</p>'}
-      ${failed.length ? `<h2>שאלות פתוחות שלא הצליחו</h2><ul class="plain">${failed.map((p) => `<li><a href="#prob-${p.id}">${esc(p.title)}</a></li>`).join('')}</ul>` : ''}`
+      ${failed.length ? `<h2>שאלות פתוחות שלא הצליחו</h2><ul class="plain">${failed.map((p) => `<li><a href="#prob-${p.id}">${inline(p.title)}</a></li>`).join('')}</ul>` : ''}`
       : '<section class="panel empty"><h2>עוד אין טעויות</h2><p>אחרי הסבב הראשון של שאלות הן יופיעו כאן, עם התשובה שלך והתשובה הנכונה.</p><a class="btn primary" href="#quiz">לסבב הראשון</a></section>'}`;
   }
 

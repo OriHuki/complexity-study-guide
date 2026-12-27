@@ -90,14 +90,29 @@
   }
   // מקף בין שמות (SUBSET-SUM) לא נשבר בין שורות; כל מקף אחר הוא סימן חיסור.
   const dashes = (s) => s.replace(/([A-Z]{2,})-(?=[0-9]*[A-Z]{2,})/g, '$1\u2011').replace(/-/g, '\u2212');
-  const math = (s) => `<bdi dir="ltr" class="m${s.length < 26 ? ' nb' : ''}">${mathInner(dashes(s))}</bdi>`;
+  // שמות מחלקות ובעיות (NP, SUBSET-SUM) נראים כמו מונחים בטקסט; שאר הביטויים בגופן מתמטי.
+  const math = (s) => `<bdi dir="ltr" class="${/^(co)?[A-Z0-9-]{2,}$/.test(s) && /[A-Z]{2}/.test(s) ? 'l' : s.length > 26 ? 'm long' : 'm'}">${mathInner(dashes(s).replace(/·/g, '\u2009·\u2009'))}</bdi>`;
 
-  const OPEN = '{⟨', CLOSE = '}⟩';
-  function balance(s) {
-    let d = 0;
-    for (const c of s) { if (OPEN.includes(c)) d++; else if (CLOSE.includes(c)) d--; }
-    return d;
+  // ביטוי שמתחיל בסימן יחס ("בגודל ≤k") נקרא הפוך בתוך משפט עברי, ולכן הסימן הופך למילים.
+  const REL = /^\s*([≤≥<>])(?!_)\s*/;
+  const WORDS = { '≤': 'לכל היותר ', '≥': 'לפחות ', '<': 'פחות מ-', '>': 'יותר מ-' };
+
+  // כל מונח לועזי (כולל "3SAT ≤ CLIQUE") מבודד משמאל לימין. פסיק או נקודה מסיימים את היחידה,
+  // כדי שרשימות ומשפטים ימשיכו לזרום מימין לשמאל.
+  const TERM = /[A-Za-zÀ-ÿ0-9¬][A-Za-zÀ-ÿ0-9¬+/'–→-]*(?:\.\d+)?(?:(?: [≤≥=≠∈∉∩∪⊆⊊+→] | )[A-Za-zÀ-ÿ0-9¬][A-Za-zÀ-ÿ0-9¬+/'–→-]*)*/g;
+  function terms(s, wrap) {
+    let out = '', at = 0;
+    for (const m of s.matchAll(TERM)) {
+      const term = m[0].replace(/['–→-]+$/, '');
+      out += esc(s.slice(at, m.index)) + wrap(term);
+      at = m.index + term.length;
+    }
+    return out + esc(s.slice(at));
   }
+  const latin = (s) => terms(s, (w) => `<bdi dir="ltr" class="l">${esc(w)}</bdi>`);
+  // לטקסט שאי אפשר לשים בו תגיות (option, title): תווי בידוד של Unicode.
+  const flat = (s) => terms(s.replace(/[$\\*]/g, ''), (w) => `\u2066${esc(w)}\u2069`);
+
   // מילה לועזית שצמודה לביטוי (gap-3SAT[α,1], EXP-hard, SUBSET-SUM ∈ P) נכנסת איתו לאותה יחידה,
   // אחרת הדפדפן מסדר את שני החלקים מימין לשמאל.
   function glue(t) {
@@ -105,41 +120,27 @@
       while (t[i + 1] === '-' && i + 2 < t.length) t.splice(i, 3, `${t[i]}\u2011${t[i + 2]}`);
       const after = (t[i + 1] || '').match(/^-[A-Za-z][A-Za-z-]*/);
       if (after) { t[i] += after[0].replace(/-/g, '\u2011'); t[i + 1] = t[i + 1].slice(after[0].length); }
-      const before = /^[∈∉≤≥⊆⊊=[⇔⇒↦→]/.test(t[i]) && t[i - 1].match(/[A-Za-z0-9][A-Za-z0-9-]*\s?$/);
+      const before = t[i - 1].match(/[A-Za-z0-9][A-Za-z0-9-]*\s?$/);
       if (before) { t[i] = before[0].replace(/-/g, '\u2011') + t[i]; t[i - 1] = t[i - 1].slice(0, before.index); }
     }
     return t;
   }
-  // שורה אחת: מפצלים לפי $. ביטוי שנפתח בסוגר ונסגר רק אחרי טקסט עברי ({φ : φ אינה ספיקה})
-  // נעטף כולו כיחידה משמאל לימין, כדי שהסוגריים יופיעו בצדדים הנכונים.
+  // שורה אחת: מפצלים לפי $, ומבודדים כל ביטוי וכל מונח לועזי.
   function inline(line) {
     const t = glue(line.replace(/\\/g, '').split('$'));
-    // חץ בתוך משפט עברי צריך להצביע שמאלה. בין שתי מילים לועזיות הוא נשאר כמו שהוא.
-    const flip = (x) => x.replace(/[→⇒]/g, (c, k) => (/[A-Za-z0-9]\s*$/.test(x.slice(0, k)) && /^\s*[A-Za-z0-9]/.test(x.slice(k + 1)) ? c : c === '→' ? '←' : '⇐'));
-    const text = (x) => esc(flip(x)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code dir="ltr">$1</code>');
+    const text = (x) => latin(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*\*/g, '\u0001');
     let out = '';
     for (let i = 0; i < t.length; i++) {
       if (i % 2 === 0) { out += text(t[i]); continue; }
-      let bal = balance(t[i]);
-      if (bal > 0) {
-        let j = i;
-        while (bal > 0 && j + 2 < t.length) { j += 2; bal += balance(t[j]); }
-        if (bal <= 0 && j > i) {
-          const cut = t[i].indexOf(' : ');
-          const head = cut < 0 ? t[i] : t[i].slice(0, cut + 3);
-          let inner = cut < 0 ? '' : (t[i].slice(cut + 3) && math(t[i].slice(cut + 3)));
-          for (let k = i + 1; k < j; k++) inner += k % 2 ? math(t[k]) : text(t[k]);
-          const last = t[j];
-          let c = last.length - 1;
-          while (c >= 0 && !CLOSE.includes(last[c])) c--;
-          if (last.slice(0, c)) inner += math(last.slice(0, c));
-          out += `<bdi dir="ltr" class="m set">${mathInner(head)}<bdi dir="rtl" class="intext">${inner}</bdi>${mathInner(last.slice(c))}</bdi>`;
-          i = j; continue;
-        }
-      }
-      out += math(t[i]);
+      const rel = t[i].match(REL);
+      if (rel) {
+        out = out.replace(/([א-ת])-$/, '$1') + WORDS[rel[1]];
+        out += math(t[i].slice(rel[0].length));
+      } else out += math(t[i]);
     }
-    return out;
+    // הדגשה שנפתחה לפני ביטוי ונסגרה אחריו
+    let open = false;
+    return out.replace(/\u0001/g, () => ((open = !open) ? '<b>' : '</b>'));
   }
   function rich(src) {
     const out = [];
@@ -160,7 +161,7 @@
     close();
     return out.join('');
   }
-  C.text = { esc, inline, rich };
+  C.text = { esc, inline, rich, flat };
 
   /* ---------- אינדקס פריטים ---------- */
   C.unit = Object.fromEntries(C.units.map((u) => [u.id, u]));

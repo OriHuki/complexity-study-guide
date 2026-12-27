@@ -26,7 +26,7 @@
       <div class="row"><span>סדר</span>${seg('order', setup.order, [['new', 'קודם מה שלא נענה'], ['rand', 'אקראי']])}</div>
       <div class="row wide"><span>נושאים</span><div class="topics">
         <button type="button" data-allunits aria-pressed="${!setup.units.length}">כל הנושאים</button>
-        ${C.units.map((u) => `<button type="button" data-unit="${u.id}" aria-pressed="${setup.units.includes(u.id)}">${esc(u.title)}</button>`).join('')}</div></div>
+        ${C.units.map((u) => `<button type="button" data-unit="${u.id}" aria-pressed="${setup.units.includes(u.id)}">${inline(u.title)}</button>`).join('')}</div></div>
       <div class="go"><button class="primary" id="quiz-start" ${p.length ? '' : 'disabled'}>${p.length ? (setup.mode === 'streak' ? 'התחלת רצף' : `התחלה, ${n} שאלות`) : 'אין שאלות שמתאימות לבחירה'}</button>
       <small>${p.length} שאלות זמינות${setup.mode === 'streak' ? `. שיא: ${C.store.s.best}` : ''}</small></div>
     </section>`;
@@ -92,7 +92,7 @@
       <div class="track"><i style="width:${100 * (run.i + (done ? 1 : 0)) / run.list.length}%"></i></div>
       <span>${run.streak ? `רצף ${run.res.filter((r) => r.ok).length}` : `${run.i + 1} מתוך ${run.list.length}`}</span>${run.end && !done ? '<b id="clock"></b>' : ''}</div>
     <article class="question">
-      <p class="meta">${esc(u.title)} · ${C.levels[it.d]}${it.src ? ` · בהשראת ${esc(it.src)}` : ''}${u.inf ? ' · <span class="inf" dir="ltr">[INFERRED]</span>' : ''}</p>
+      <p class="meta">${inline(u.title)} · ${C.levels[it.d]}${it.src ? ` · בהשראת ${inline(it.src)}` : ''}${u.inf ? ' · <span class="inf" dir="ltr">[INFERRED]</span>' : ''}</p>
       <div class="stem">${rich(it.q)}</div>
       ${it.kind === 'tf' && !done ? '<textarea id="tf-note" rows="2" placeholder="ההנמקה שלי במשפט (לא חובה)"></textarea>' : ''}
       <ol class="opts ${it.kind}">${opts}</ol>
@@ -107,7 +107,7 @@
     run.res.forEach((r) => { const u = C.items[r.id].u; (by[u] = by[u] || [0, 0])[1]++; if (r.ok) by[u][0]++; });
     return `<header class="top"><h1>${run.streak ? `רצף של ${ok}` : `${ok} מתוך ${n}`}</h1><p>${run.streak ? `השיא שלך: ${C.store.s.best}` : `${Math.round(100 * ok / n)}% הצלחה`}</p></header>
     <section class="panel"><h2>לפי נושא</h2><div class="bars">${Object.entries(by).map(([u, [a, b]]) =>
-      `<div><span>${esc(C.unit[u].title)}</span><div class="track"><i style="width:${100 * a / b}%"></i></div><b>${a}/${b}</b></div>`).join('')}</div></section>
+      `<div><span>${inline(C.unit[u].title)}</span><div class="track"><i style="width:${100 * a / b}%"></i></div><b>${a}/${b}</b></div>`).join('')}</div></section>
     ${miss.length ? `<section class="panel"><h2>מה כדאי לחזור עליו</h2><ul class="plain">${miss.map((m) => `<li>${inline(C.items[m.id].q)} <a href="#unit-${C.items[m.id].u}">ליחידה</a></li>`).join('')}</ul></section>` : ''}
     <div class="go"><button class="primary" id="quiz-again">תרגול חדש</button>${miss.length ? '<button id="quiz-miss">לתרגל שוב את הטעויות</button>' : ''}</div>`;
   }
