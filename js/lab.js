@@ -72,7 +72,7 @@
       <p>הגרף: <bdi dir="ltr" class="m">c₀→c₁→c₂→c₃, c₁→c₄→c₅→c₆→c₇</bdi>. שואלים אם אפשר להגיע מ-<bdi dir="ltr">c₀</bdi> ל-<bdi dir="ltr">c₇</bdi> ב-8 צעדים. כל שורה היא קריאה פתוחה. שימו לב שהמחסנית לא עוברת 4 רמות, למרות מאות הקריאות.</p>
       <div class="stack" dir="ltr">${s.stack.map((f, i) => `<div style="margin-left:${i * 6}%">CANYIELD(${v(f[0])}, ${v(f[1])}, ${f[2]})${f[3] !== null ? ` &nbsp; mid = ${v(f[3])}` : ''}${i === s.stack.length - 1 ? ` <b class="${s.ok ? 'y' : 'n'}">${s.ok ? 'yes' : 'no'}</b>` : ''}</div>`).join('')}</div>
       <input type="range" id="lab-step" min="0" max="${trace.log.length - 1}" value="${st.step}" aria-label="צעד בחישוב">
-      <p class="answer">אירוע ${st.step + 1} מתוך ${trace.log.length}. עומק נוכחי ${s.stack.length}, עומק מקסימלי ${trace.maxDepth}: <bdi dir="ltr" class="m">log 8 + 1</bdi>. ${st.step === trace.log.length - 1 ? 'התשובה: כן.' : ''}</p></section>`;
+      <p class="answer">אירוע ${st.step + 1} מתוך ${trace.log.length}. עומק נוכחי ${s.stack.length}, עומק מקסימלי ${trace.maxDepth} (כלומר <bdi dir="ltr" class="m">log 8 + 1</bdi>). ${st.step === trace.log.length - 1 ? 'התשובה: כן.' : ''}</p></section>`;
   }
 
   /* הגברה */

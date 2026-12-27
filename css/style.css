@@ -1,13 +1,14 @@
-:root{color-scheme:light;--paper:#f8f7f3;--sheet:#fff;--ink:#16191d;--soft:#565c64;--line:#dcd9d0;--blue:#1d4ed8;--blue-soft:#e3eafb;--mark:#ffe27a;--good:#12693f;--good-soft:#e0f1e7;--bad:#b3261e;--bad-soft:#fbe6e3;--map0:#fff;--map1:#fff1bd;--map2:#cfe0ff}
-:root[data-theme=dark]{color-scheme:dark;--paper:#14171b;--sheet:#1c2026;--ink:#eceae4;--soft:#a9aeb6;--line:#343a43;--blue:#8fb0ff;--blue-soft:#24304d;--mark:#6b5a12;--good:#7fd1a3;--good-soft:#1b3427;--bad:#ff9b92;--bad-soft:#43211e;--map0:#1c2026;--map1:#4a4017;--map2:#28406f}
+:root{color-scheme:light;--paper:#f8f7f3;--sheet:#fff;--ink:#16191d;--soft:#565c64;--line:#dcd9d0;--blue:#1d4ed8;--blue-soft:#e3eafb;--mark:#ffe27a;--good:#12693f;--good-soft:#e0f1e7;--bad:#b3261e;--bad-soft:#fbe6e3;--map0:#fff;--map1:#fff1bd;--map2:#cfe0ff;--tint:rgba(29,78,216,.065)}
+:root[data-theme=dark]{color-scheme:dark;--paper:#14171b;--sheet:#1c2026;--ink:#eceae4;--soft:#a9aeb6;--line:#343a43;--blue:#8fb0ff;--blue-soft:#24304d;--mark:#6b5a12;--good:#7fd1a3;--good-soft:#1b3427;--bad:#ff9b92;--bad-soft:#43211e;--map0:#1c2026;--map1:#4a4017;--map2:#28406f;--tint:rgba(143,176,255,.14)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 "Assistant","Heebo","Segoe UI","Arial Hebrew",Arial,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.75 "Assistant","Heebo","Segoe UI","Arial Hebrew",Arial,sans-serif;overflow-x:clip}
 h1,h2{line-height:1.2;margin:0;text-wrap:balance}h1{font-size:clamp(28px,4vw,40px);font-weight:750;letter-spacing:-.01em}h2{font-size:21px;margin:0 0 10px}
 p{margin:0 0 12px}ul,ol{margin:0 0 14px;padding-inline-start:22px}li{margin-bottom:6px}
 a{color:var(--blue);text-underline-offset:3px}small{font-size:14px;color:var(--soft);font-weight:400}
 .l,.m{white-space:nowrap}.m.long{display:inline-block;max-width:100%;white-space:normal}
 .m{font-family:"STIX Two Math","Cambria Math","STIX Two Text",Cambria,"Times New Roman",serif;font-size:1.06em;overflow-wrap:anywhere}
+.f{background:var(--tint);border-radius:5px;padding:1px 4px}.eq{text-align:center}
 .ov{border-top:1.5px solid;padding-top:1px}sup,sub{font-size:.72em;line-height:0}
 code{font:14px ui-monospace,Consolas,monospace}
 button,select,input,textarea{font:inherit;font-size:16px;color:inherit}

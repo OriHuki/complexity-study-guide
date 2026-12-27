@@ -91,7 +91,12 @@
   // מקף בין שמות (SUBSET-SUM) לא נשבר בין שורות; כל מקף אחר הוא סימן חיסור.
   const dashes = (s) => s.replace(/([A-Z]{2,})-(?=[0-9]*[A-Z]{2,})/g, '$1\u2011').replace(/-/g, '\u2212');
   // שמות מחלקות ובעיות (NP, SUBSET-SUM) נראים כמו מונחים בטקסט; שאר הביטויים בגופן מתמטי.
-  const math = (s) => `<bdi dir="ltr" class="${/^(co)?[A-Z0-9-]{2,}$/.test(s) && /[A-Z]{2}/.test(s) ? 'l' : s.length > 26 ? 'm long' : 'm'}">${mathInner(dashes(s).replace(/·/g, '\u2009·\u2009'))}</bdi>`;
+  // ביטוי עם יחס או פעולה מקבל גם רקע עדין, שמסמן איפה הנוסחה מתחילה ונגמרת.
+  const kind = (s) => {
+    if (/^(co)?[A-Z0-9-]{2,}$/.test(s) && /[A-Z]{2}/.test(s)) return 'l';
+    return `m${/[=≠≤≥<>∈∉⊆⊊⇒⇔→↦∪∩∧∨⊕≡]/.test(s.replace(/[_^]\{[^}]*\}/g, '')) && s.length > 2 && !/^≤_/.test(s) ? ' f' : ''}${s.length > 26 ? ' long' : ''}`;
+  };
+  const math = (s) => `<bdi dir="ltr" class="${kind(s)}">${mathInner(dashes(s).replace(/·/g, '\u2009·\u2009'))}</bdi>`;
 
   // ביטוי שמתחיל בסימן יחס ("בגודל ≤k") נקרא הפוך בתוך משפט עברי, ולכן הסימן הופך למילים.
   const REL = /^\s*([≤≥<>])(?!_)\s*/;
@@ -121,6 +126,9 @@
       const after = (t[i + 1] || '').match(/^-[A-Za-z][A-Za-z-]*/);
       if (after) { t[i] += after[0].replace(/-/g, '\u2011'); t[i + 1] = t[i + 1].slice(after[0].length); }
       const before = t[i - 1].match(/[A-Za-z0-9][A-Za-z0-9-]*\s?$/);
+      // סימן יחס לבדו (3SAT ≤_P CLIQUE) לוקח איתו גם את המילה שאחריו
+      const next = /[≤≥=∈∉⊆⊊](_\{?[A-Za-z]+\}?)?\s*$/.test(t[i]) && (t[i + 1] || '').match(/^\s?[A-Za-z0-9][A-Za-z0-9-]*/);
+      if (next) { t[i] += next[0].replace(/-/g, '\u2011'); t[i + 1] = t[i + 1].slice(next[0].length); }
       if (before) { t[i] = before[0].replace(/-/g, '\u2011') + t[i]; t[i - 1] = t[i - 1].slice(0, before.index); }
     }
     return t;
@@ -155,7 +163,7 @@
         out.push(`<li>${inline((ul || ol)[1])}</li>`);
       } else {
         close();
-        if (line) out.push(`<p>${inline(line)}</p>`);
+        if (line) out.push(`<p${/^\$[^$]+\$\.?$/.test(line) ? ' class="eq"' : ''}>${inline(line)}</p>`);
       }
     }
     close();

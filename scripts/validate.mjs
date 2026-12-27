@@ -19,6 +19,10 @@ const text = (where, s) => {
     });
   }
   const html = C.text.rich(s);
+  // מונח לועזי או סימן יחס שנשאר מחוץ ל-bdi, או שני ביטויים צמודים, יוצגו בסדר הפוך.
+  const outside = html.replace(/<bdi[^>]*>.*?<\/bdi>/g, '\u0002').replace(/<\/(p|li)>/g, '\n').replace(/<[^>]+>/g, '').replace(/&\w+;/g, '');
+  if (/[A-Za-z≤≥∈⊆⊊]/.test(outside)) bad(`${where}: טקסט לועזי בלי כיוון: ${outside.match(/.{0,20}[A-Za-z≤≥∈⊆⊊].{0,20}/)[0]}`);
+  if (/\u0002 ?\u0002/.test(outside)) bad(`${where}: שני ביטויים צמודים: ${s.slice(0, 70)}`);
   if (/\$|\\/.test(html)) bad(`${where}: סימון שלא רונדר`);
 };
 const seen = new Set();
