@@ -195,7 +195,7 @@
     const h = decodeURIComponent(location.hash.slice(1)) || 'home';
     if (h.startsWith('unit-') && C.unit[h.slice(5)]) return ['learn', () => unit(h.slice(5))];
     if (h.startsWith('prob-') && C.prob[h.slice(5)]) return ['problems', () => problem(h.slice(5))];
-    const v = { home, learn: () => unitList('סיכומים לפי נושא').replace('<h2>', '<h1>').replace('</h2>', '</h1>'), cards, sheet, lab: C.lab.view, chat: C.chat.view, quiz: C.quiz.view, truefalse: C.quiz.view, review: C.quiz.view, problems, exams, mistakes };
+    const v = { home, learn: () => unitList('סיכומים לפי נושא').replace('<h2>', '<h1>').replace('</h2>', '</h1>'), cards, sheet, lab: C.lab.view, quiz: C.quiz.view, truefalse: C.quiz.view, review: C.quiz.view, problems, exams, mistakes };
     return v[h] ? [h, v[h]] : ['home', home];
   }
   function render(focusId) {
@@ -205,13 +205,14 @@
     const cur = name === 'review' ? 'mistakes' : name;
     document.querySelectorAll('#nav a').forEach((a) => a.toggleAttribute('aria-current', a.hash === `#${cur}`));
     if (focusId && $(focusId)) $(focusId).focus({ preventScroll: true });
-    if (name === 'chat') C.chat.paint();
     if (name === 'exams') { examClock(); if (!examTick) examTick = setInterval(examClock, 1000); }
     const h1 = main.querySelector('h1');
+    C.chat.sync();
     document.title = name === 'home' || !h1 ? 'סיבוכיות: מדריך למבחן' : `${h1.textContent} · סיבוכיות`;
   }
   C.render = render;
 
+  function closeMenu() { document.body.classList.remove('menu'); $('menu').setAttribute('aria-expanded', 'false'); }
   let preset = null;
   function onHash() {
     const h = location.hash.slice(1);
@@ -222,18 +223,19 @@
       if (!['quiz', 'truefalse', 'review'].includes(h)) C.quiz.leave();
     }
     preset = null;
-    document.body.classList.remove('menu');
-    $('menu').setAttribute('aria-expanded', 'false');
-    render(); window.scrollTo(0, 0);
+    closeMenu();
+    C.chat.sync(true); render(); window.scrollTo(0, 0);
+    if (h === 'chat') C.chat.open();
   }
 
   document.addEventListener('click', (e) => {
     const t = e.target;
+    if (C.chat.click(t)) { if (t.closest('a')) e.preventDefault(); closeMenu(); return; }
     const a = t.closest('a[data-preset]');
     if (a) { preset = true; C.quiz.preset({ kind: a.dataset.preset, units: [a.dataset.u], d: 0 }); return; }
     const cd = t.closest('a[data-cards]');
     if (cd) { fc.u = cd.dataset.cards; fc.all = true; fc.list = null; return; }
-    if (main.contains(t) && (C.quiz.click(t) || C.lab.click(t) || C.chat.click(t))) return;
+    if (main.contains(t) && (C.quiz.click(t) || C.lab.click(t))) return;
     const b = t.closest('button, a[data-exam]'); if (!b) return;
     const D = b.dataset;
     if (b.id === 'menu') { const on = document.body.classList.toggle('menu'); b.setAttribute('aria-expanded', on); return; }
@@ -251,7 +253,7 @@
     else if (b.id === 'exam-quit') { S.s.exam = null; S.save(); render(); }
     else if (b.id === 'bk-out') { $('backup').value = S.export(); $('backup').select(); $('bk-msg').textContent = 'העתיקו את הטקסט'; }
     else if (b.id === 'bk-in') { try { S.import($('backup').value); theme(); render(); $('bk-msg').textContent = 'נטען'; } catch (err) { $('bk-msg').textContent = 'הטקסט אינו גיבוי תקין'; } }
-    else if (b.id === 'bk-reset') { if (b.dataset.sure) { S.reset(); theme(); render(); } else { b.dataset.sure = 1; b.textContent = 'למחוק הכול? לחיצה נוספת מאשרת'; } }
+    else if (b.id === 'bk-reset') { if (b.dataset.sure) { S.reset(); C.chat.forget(); theme(); render(); } else { b.dataset.sure = 1; b.textContent = 'למחוק הכול? לחיצה נוספת מאשרת'; } }
   });
   document.addEventListener('input', (e) => {
     const t = e.target;
@@ -271,9 +273,9 @@
       const mx = +t.max; S.s.exam.pts[t.dataset.pt] = Math.max(0, Math.min(mx, +t.value || 0)); S.save(); render();
     }
   });
-  document.addEventListener('submit', (e) => { if (e.target.id === 'chat-form') { e.preventDefault(); C.chat.submit(); } });
+  document.addEventListener('submit', (e) => { if (C.chat.submit(e.target)) e.preventDefault(); });
   document.addEventListener('keydown', (e) => {
-    if (e.target.id === 'chat-q' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); C.chat.submit(); return; }
+    if (C.chat.key(e)) return;
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (C.quiz.key(e)) { e.preventDefault(); return; }
     if (location.hash === '#cards' && fc.list && fc.list[fc.i]) {

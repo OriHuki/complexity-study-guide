@@ -116,6 +116,7 @@
     view: () => (!run ? setupView() : run.done ? resultView() : questionView()),
     preset(o) { Object.assign(setup, { mode: 'normal' }, o); run = null; clearInterval(tick); },
     start, active: () => run && !run.done,
+    current: () => (run && !run.done ? { id: run.list[run.i].id, open: run.picked === null } : null),
     leave() { run = null; clearInterval(tick); },
     click(t) {
       const b = t.closest('button'); if (!b) return false;

@@ -1,6 +1,6 @@
 # Complexity Study Guide · סיבוכיות: מדריך למבחן
 
-An interactive Hebrew study guide for a university **complexity theory** final exam: summaries, spaced flashcards, auto-explained quizzes, proof problems with staged hints, and timed practice exams. Plain HTML, CSS and JavaScript, with no dependencies and no build step.
+An interactive Hebrew study guide for a university **complexity theory** final exam: summaries, spaced flashcards, auto-explained quizzes, proof problems with staged hints, and timed practice exams. Plain HTML, CSS and JavaScript, with no build step. The only third-party code is the Anthropic SDK in `vendor/`, loaded only if you add your own API key.
 
 ![Home screen: exam countdown, map of complexity classes, and next steps](docs/home.png)
 
@@ -9,14 +9,14 @@ An interactive Hebrew study guide for a university **complexity theory** final e
 | | |
 |---|---|
 | **11 topic units** | From time complexity to BPP and hardness of approximation, each with key facts and common exam traps |
-| **170 multiple-choice questions** | Every distractor has its own explanation of why it is wrong |
-| **110 true/false claims** | With a short justification, in the format of the exam's first question |
-| **54 proof problems** | Filtered by topic and difficulty; hints open one at a time, then the full solution |
+| **184 multiple-choice questions** | Every distractor has its own explanation of why it is wrong |
+| **124 true/false claims** | With a short justification, in the format of the exam's first question |
+| **60 proof problems** | Filtered by topic and difficulty; hints open one at a time, then the full solution |
 | **3 practice exams** | 3 hours, 100 points, self-graded against the solutions |
-| **127 flashcards** | `Space` flips, `1`–`4` grades and schedules the next review |
+| **146 flashcards** | `Space` flips, `1`–`4` grades and schedules the next review |
 | **Cheat sheet** | Searchable and filterable by type and topic |
 | **Mistake log** | Wrong answers are collected automatically and leave the queue after two correct answers in a row |
-| **Study chatbot** (אורי המלך) | Explains the material, gives hints, and quizzes you, grounded in the site's own content. See below for where it runs |
+| **Study chatbot** (אורי המלך) | A floating button on every screen. Knows which topic or question is open, explains, gives hints, and quizzes you, grounded in the site's own content |
 | **Lab** | Live 3SAT → CLIQUE reduction, Savitch recursion stack, and an exact probability-amplification calculator |
 
 Progress, notes and streaks are saved in the browser (`localStorage`), with copy/paste backup between devices. The exam date is editable on the home screen.
@@ -27,17 +27,20 @@ Open `index.html` in a browser. That's all.
 
 ```bash
 npm test        # content checks + brute-force check of the reductions (Node 18+)
-npm run build   # one self-contained file: dist/complexity-study-guide.html
+npm run build   # self-contained files in dist/ (index.html is the claude.ai variant)
 ```
 
-## The chatbot, and why there is no API key here
+## The chatbot and your API key
 
-A static public site cannot keep a secret, so the repository contains no key and calls no server.
+A static public site cannot keep a secret, so the repository contains no key. The chatbot answers from one of three sources:
 
-- **Published as a claude.ai artifact:** the page asks Claude through the platform (`window.claude`), using the viewer's own account and consent. Each question is sent with the most relevant passages from `data/`, found by a small keyword search in `js/chat.js`.
-- **Anywhere else** (a local file, GitHub Pages): the same screen falls back to that search and shows the matching passages, and says so.
+- **Inside claude.ai:** the page asks Claude through the platform (`window.claude`), using the viewer's own account and consent.
+- **Anywhere else, with your own key:** open the chat, choose "להכניס מפתח API", and paste a key from the [Claude Console](https://platform.claude.com/settings/keys). Usage is billed to that key, so a dedicated key with a spending limit is a good idea.
+- **Without a key:** the chat searches the site's content and shows the matching passages.
 
-Answers are treated as untrusted text: LaTeX and Markdown are converted to the site's own syntax and escaped before rendering.
+How the key is handled: it stays in the browser (`sessionStorage`, or `localStorage` if you tick "remember"), is sent only to `api.anthropic.com`, is left out of the progress backup, and can be deleted from the same screen. A Content-Security-Policy limits the page's network requests to that host. As with any key kept in a browser, avoid shared computers.
+
+Each question is sent with the most relevant passages from `data/`, found by a small keyword search in `js/chat.js`. Answers are treated as untrusted text: LaTeX and Markdown are converted to the site's own syntax and escaped before rendering.
 
 ## Checking the math
 
@@ -52,8 +55,9 @@ data/       content only: units, cards, questions, problems, exams, exam date
 js/core.js  storage, math/RTL text rendering, statistics
 js/quiz.js  quiz engine
 js/lab.js   interactive demos
-js/chat.js  study chatbot: content search, prompt, answer rendering
+js/chat.js  floating chatbot: content search, prompt, API key, answer rendering
 js/app.js   screens and routing
+vendor/     Anthropic SDK 1.25.0, bundled for the browser
 scripts/    validation, reduction checks, single-file build
 ```
 

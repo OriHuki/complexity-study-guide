@@ -1,5 +1,8 @@
 // "אורי המלך": צ'אט על חומר הקורס.
-// בתוך claude.ai התשובות מגיעות מ-Claude (window.claude, בלי מפתח בקוד). בכל מקום אחר הדף מחפש בתוכן האתר.
+// חלון צף שנשאר פתוח מעל כל המסכים. שלושה מקורות לתשובות, לפי הסדר:
+// 1. בתוך claude.ai: ‏window.claude, בחשבון של מי שצופה.
+// 2. בכל מקום אחר: מפתח API שהמשתמש מכניס. הוא נשמר רק בדפדפן שלו ונשלח רק ל-api.anthropic.com.
+// 3. בלי מפתח: חיפוש בתוכן האתר.
 (function () {
   const C = window.CSG, S = C.store, { esc, inline, rich } = C.text;
   const NAME = 'אורי המלך';
@@ -60,14 +63,14 @@
 - התחל כל משפט במילה בעברית. נוסחה ארוכה בשורה נפרדת. בלי חיצים בתוך משפט בעברית.
 - מותר **הדגשה**, רשימות עם "- " ומספור "1. ". בלי כותרות, טבלאות או בלוקי קוד.`;
 
-  let ctx = null;            // שאלה או יחידה שממנה הגיעו לצ'אט: { label, text, href }
   const log = () => (Array.isArray(S.s.chat) ? S.s.chat : (S.s.chat = [])).filter((m) => m && typeof m.text === 'string');
 
   function context(question) {
     const prev = log().filter((m) => m.role === 'user').slice(-2).map((m) => m.text).join(' ');
     const found = [...new Set([...search(question, 9), ...search(`${question} ${prev}`, 6)])];
+    const ctx = topic();
     let left = BUDGET, out = '';
-    if (ctx) { out += `### הקשר: הסטודנט הגיע מהעמוד "${ctx.label}"\n${ctx.text.slice(0, 5000)}\n\n`; left -= out.length; }
+    if (ctx) { out += `### הקשר: על המסך של הסטודנט פתוח עכשיו "${ctx.label}"\n${ctx.text.slice(0, 5000)}\n\n`; left -= out.length; }
     for (const d of found) {
       const s = `### ${C.unit[d.u].title} / ${d.title}${d.inf ? ' [INFERRED]' : ''}\n${d.body}\n\n`;
       if (s.length > left) continue;
@@ -75,13 +78,13 @@
     }
     return `${out}### נושאי האתר\n${C.units.map((u) => u.title + (u.inf ? ' [INFERRED]' : '')).join('; ')}`;
   }
-  function prompt(question) {
+  function turns(question) {
     const msgs = log().filter((m) => !m.err && !m.local).slice(-HISTORY - 1, -1);
     while (msgs.length && msgs[0].role !== 'user') msgs.shift();
-    const turns = msgs.map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text.slice(0, 3000) }));
     // שתי הודעות רצופות מאותו צד (אחרי תשובה שנכשלה) מאוחדות לאחת.
     const out = [];
-    for (const t of [...turns, { role: 'user', content: `${RULES}\n\n<חומר מהאתר>\n${context(question)}\n</חומר מהאתר>\n\nהשאלה:\n${question}` }]) {
+    for (const t of [...msgs.map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text.slice(0, 3000) })),
+      { role: 'user', content: `<חומר מהאתר>\n${context(question)}\n</חומר מהאתר>\n\nהשאלה:\n${question}` }]) {
       const last = out[out.length - 1];
       if (last && last.role === t.role) last.content += `\n\n${t.content}`; else out.push(t);
     }
@@ -100,46 +103,129 @@
     return t.split('\n').map((l) => ((l.match(/\$/g) || []).length % 2 ? l.replace(/\$([^$]*)$/, '$1') : l)).join('\n');
   }
 
-  let sample = null, ask = null, mode = 'wait', ctl = null, live = null;
+  /* ---------- מקור 1: claude.ai ---------- */
+  let sample = null, ask = null;
+  const hosted = () => !!(window.claude && typeof window.claude.use === 'function');
   function connect() {
-    if (ask) return ask;
-    if (!window.claude || typeof window.claude.use !== 'function') { mode = 'off'; return Promise.resolve(null); }
-    ask = window.claude.use('sample').catch(() => null).then((s) => { sample = s; mode = s ? 'on' : 'off'; refresh(); return s; });
+    if (!hosted()) return Promise.resolve(null);
+    ask = ask || window.claude.use('sample').catch(() => null).then((s) => { sample = s; refresh(); return s; });
     return ask;
   }
   const wait = (ms) => new Promise((r) => { setTimeout(() => r(null), ms); });
+  async function viaHost(s, q, signal, onText) {
+    const msgs = turns(q);
+    msgs[msgs.length - 1].content = `${RULES}\n\n${msgs[msgs.length - 1].content}`;
+    const r = await s(msgs, { signal, cache: false, modelTier: 'default', onText: ({ text }) => onText(text) });
+    return { text: r.text, cut: r.truncated };
+  }
+
+  /* ---------- מקור 2: מפתח API של המשתמש ---------- */
+  // נשמר בנפרד מההתקדמות, כדי שלא ייכנס לגיבוי שמעתיקים בין מכשירים.
+  const KEY = `${C.config.storageKey}-api`;
+  const MODELS = [['claude-opus-5-6', 'Claude Opus 5.6, המדויק ביותר'], ['claude-sonnet-5-6', 'Claude Sonnet 5.6, זול יותר'], ['claude-haiku-5-5', 'Claude Haiku 5.5, הזול ביותר']];
+  const stores = () => ['sessionStorage', 'localStorage'].flatMap((n) => { try { return [window[n]]; } catch (e) { return []; } });
+  let api = null;            // { key, model, keep }
+  for (const st of stores()) {
+    try {
+      const a = JSON.parse(st.getItem(KEY));
+      if (a && typeof a.key === 'string' && MODELS.some(([m]) => m === a.model)) { api = { key: a.key, model: a.model, keep: !!a.keep }; break; }
+    } catch (e) { /* אחסון חסום או תוכן ישן */ }
+  }
+  function setKey(next) {
+    api = next;
+    stores().forEach((st) => { try { st.removeItem(KEY); } catch (e) { /* אחסון חסום */ } });
+    if (next) try { window[next.keep ? 'localStorage' : 'sessionStorage'].setItem(KEY, JSON.stringify(next)); } catch (e) { /* המפתח יישאר עד סגירת הדף */ }
+  }
+  // ספריית ה-SDK הרשמית נטענת רק כשיש מפתח. בקובץ היחיד היא מוטמעת כטקסט.
+  let sdk = null;
+  function loadSdk() {
+    sdk = sdk || new Promise((ok, no) => {
+      const el = document.createElement('script'), inlined = document.getElementById('sdk');
+      if (inlined) el.textContent = inlined.textContent;
+      else { el.src = 'vendor/anthropic.js'; el.onload = () => ok(window.CSG_Anthropic); el.onerror = () => { sdk = null; no(new Error('sdk')); }; }
+      document.head.append(el);
+      if (inlined) ok(window.CSG_Anthropic);
+    });
+    return sdk;
+  }
+  const client = async (key) => { const A = await loadSdk(); return new A({ apiKey: key, dangerouslyAllowBrowser: true }); };
+  async function viaKey(q, signal, onText) {
+    const { key, model } = api, c = await client(key);
+    // כשמסנן בטיחות עוצר שאלה בטעות, השרת מנסה שוב במודל אחר. ב-Haiku האפשרות לא קיימת.
+    const fallback = model.includes('haiku') ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' };
+    let text = '';
+    const stream = c.beta.messages.stream({ model, max_tokens: 16000, system: RULES, output_config: { effort: 'medium' }, messages: turns(q), ...fallback }, { signal });
+    stream.on('text', (d) => { text += d; onText(text); });
+    const m = await stream.finalMessage();
+    if (m.stop_reason === 'refusal') throw { code: 'refusal' };
+    return { text: m.content.filter((b) => b.type === 'text').map((b) => b.text).join(''), cut: m.stop_reason === 'max_tokens' };
+  }
+  function keyError(e) {
+    if (e && e.code) return e.code;
+    const st = e && e.status;
+    return st === 401 || st === 403 ? 'bad_key' : st === 429 ? 'api_limit' : st >= 500 ? 'busy' : st ? 'api' : 'network';
+  }
 
   /* ---------- שיחה ---------- */
+  let ctl = null, live = null;
   function push(m) { S.s.chat = [...log(), m].slice(-KEEP); S.save(); }
+  const MEAN = ' בינתיים, זה מה שמצאתי באתר:';
   const ERR = {
-    not_granted: 'כדי לענות אני צריך אישור להשתמש ב-Claude בדף הזה. אפשר לשאול שוב ולאשר. בינתיים, זה מה שמצאתי באתר:',
-    rate_limited: 'הגעת למגבלת השימוש ב-Claude כרגע. אפשר לנסות שוב מאוחר יותר. בינתיים, זה מה שמצאתי באתר:',
-    other: 'לא הצלחתי לקבל תשובה מ-Claude. אפשר לנסות שוב. בינתיים, זה מה שמצאתי באתר:',
+    not_granted: 'כדי לענות אני צריך אישור להשתמש ב-Claude בדף הזה. אפשר לשאול שוב ולאשר.',
+    rate_limited: 'הגעת למגבלת השימוש ב-Claude כרגע. אפשר לנסות שוב מאוחר יותר.',
+    bad_key: 'המפתח לא התקבל. אפשר להחליף אותו בהגדרות המפתח.',
+    api_limit: 'הגעת למגבלת הקצב או ההוצאה של המפתח. אפשר לנסות שוב עוד מעט.',
+    busy: 'השרת של Claude עמוס כרגע. אפשר לנסות שוב עוד מעט.',
+    api: 'הבקשה ל-Claude נדחתה. כדאי לבדוק שיש יתרה בחשבון ה-API ושהמודל זמין למפתח.',
+    network: 'לא הצלחתי להתחבר ל-Claude. כדאי לבדוק את החיבור לאינטרנט.',
+    refusal: 'מסנן הבטיחות של Claude עצר את התשובה. אפשר לנסח את השאלה אחרת.',
+    other: 'לא הצלחתי לקבל תשובה מ-Claude. אפשר לנסות שוב.',
   };
   const localRefs = (q) => search(q, 4).map((d) => ({ href: d.href, title: d.title, body: d.body.split('\nפתרון:')[0].slice(0, 700), inf: !!d.inf }));
   function local(q, err) {
     const refs = localRefs(q);
-    push({ role: 'bot', local: true, err: !!err, text: err || (refs.length ? 'זה מה שמצאתי באתר על השאלה:' : 'לא מצאתי באתר משהו שמתאים. אפשר לנסות עם מונח מרכזי, למשל Savitch או רדוקציה.'), refs });
+    push({ role: 'bot', local: true, err: !!err, text: err ? err + (refs.length ? MEAN : '') : refs.length ? 'זה מה שמצאתי באתר על השאלה:' : 'לא מצאתי באתר משהו שמתאים. אפשר לנסות עם מונח מרכזי, למשל Savitch או רדוקציה.', refs });
   }
   async function send(q) {
     q = q.trim().slice(0, 2000);
     if (!q || ctl) return;
     push({ role: 'user', text: q }); S.touchDay(); S.save();
-    ctl = new AbortController(); live = ''; refresh(true);
-    const mine = ctl;
+    ctl = new AbortController(); live = ''; follow = true; refresh();
+    const mine = ctl, onText = (t) => { live = t; paint(); };
     const s = sample || await Promise.race([connect(), wait(20000)]);
-    if (!s) { local(q); }
+    if (!s && !api) local(q);
     else if (!mine.signal.aborted) {
       try {
-        const r = await s(prompt(q), { signal: mine.signal, cache: false, modelTier: 'default', onText: ({ text }) => { live = text; paint(); } });
-        push({ role: 'bot', text: r.text + (r.truncated ? '\n\nהתשובה נקטעה. אפשר לבקש "תמשיך".' : '') });
+        const r = await (s ? viaHost(s, q, mine.signal, onText) : viaKey(q, mine.signal, onText));
+        push({ role: 'bot', text: r.text + (r.cut ? '\n\nהתשובה נקטעה. אפשר לבקש "תמשיך".' : '') });
       } catch (e) {
         if (mine.signal.aborted) { if (live) push({ role: 'bot', text: `${live}\n\n(נעצר)` }); }
-        else local(q, ERR[e && e.code] || ERR.other);
+        else local(q, ERR[s ? e && e.code : keyError(e)] || ERR.other);
       }
     }
-    ctl = null; live = null; refresh(true);
+    ctl = null; live = null;
+    if (!shown) { fresh = true; fab(); }
+    refresh();
   }
+
+  /* ---------- הנושא שעל המסך ---------- */
+  const about = {
+    unit: (id) => { const u = C.unit[id]; return { id: `unit:${id}`, label: u.title, href: `#unit-${id}`, text: [...u.sections.map((s) => `${s.h}: ${s.b}`), ...u.key].join('\n') }; },
+    prob: (id) => { const p = C.prob[id]; return { id: `prob:${id}`, label: p.title, href: `#prob-${id}`, text: `${p.q}\nפתרון (לא לחשוף בלי בקשה מפורשת): ${p.sol}` }; },
+    item: (id, asked) => {
+      const it = C.items[id];
+      const text = it.kind === 'tf' ? `טענה: ${it.q}\n${it.truth ? 'נכון' : 'לא נכון'}. ${it.why}` : `שאלה: ${it.q}\n${it.opts.map((o) => `${o[2] ? 'תשובה נכונה' : 'מסיח שגוי'}: ${o[0]} (${o[1]})`).join('\n')}`;
+      return { id: `item:${id}`, label: `${asked ? 'השאלה שעל המסך' : 'טעות'}: ${C.unit[it.u].title}`, href: asked ? '' : '#mistakes', text: asked === 'open' ? `הסטודנט עוד לא ענה. אל תגלה את התשובה הנכונה בלי בקשה מפורשת, גם לא ברמז ישיר.\n${text}` : text };
+    },
+  };
+  let pinned = null, off = '';   // נושא שנבחר בקישור, ונושא שהוסר ידנית
+  function onScreen() {
+    const [, kind, id] = decodeURIComponent(location.hash).match(/^#(unit|prob)-(.+)$/) || [];
+    if (kind && C[kind][id]) return about[kind](id);
+    const q = C.quiz.current();
+    return q ? about.item(q.id, q.open ? 'open' : 'done') : null;
+  }
+  const topic = () => { const t = pinned || onScreen(); return t && t.id !== off ? t : null; };
 
   /* ---------- תצוגה ---------- */
   const STARTERS = [
@@ -148,59 +234,118 @@
     ['NL במילים פשוטות', 'הסבר לי למה העדות ב-NL חייבת להיות read-once.'],
     ['Schwartz–Zippel', 'מה אומרת הלמה של Schwartz–Zippel ואיך היא עוזרת למצוא זיווג מושלם?'],
   ];
+  const CROWN = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 24 3 10l7.500 5.500L16 6l5.500 9.500L29 10l-2 14z"/><path d="M6 28h20" class="base"/></svg>';
   const bubble = (m) => (m.role === 'user'
     ? `<li class="me"><b class="who">אני</b><p>${inline(m.text.replace(/\$/g, '')).replace(/\n/g, '<br>')}</p></li>`
     : `<li class="bot"><b class="who">${NAME}</b>${rich(tidy(m.text))}${(m.refs || []).map((r) => `<div class="ref"><a href="${esc(r.href)}">${inline(r.title)}</a>${r.inf ? ' <span class="inf" dir="ltr">[INFERRED]</span>' : ''}${rich(r.body)}</div>`).join('')}</li>`);
-  const note = () => (mode === 'off'
-    ? '<p class="notice">כאן אני רק מחפש בתוכן האתר ומביא את הקטעים המתאימים. תשובות חופשיות עובדות כשפותחים את האתר בתוך claude.ai.</p>'
-    : '<p class="hint">התשובות נכתבות על ידי Claude ונשענות על תוכן האתר. הן יכולות לטעות, אז כדאי לבדוק מול ההרצאה. השימוש נספר בחשבון Claude שלך.</p>');
-  function view() {
-    connect();
-    const l = log();
-    return `<div class="chat"><header class="top"><h1>${NAME}</h1><p>שואלים על החומר, מבקשים רמז לתרגיל, או נותנים לו לבחון אתכם.</p>${note()}</header>
-      <ol class="talk" id="talk" aria-live="polite">${l.map(bubble).join('')}${live !== null ? '<li class="bot" id="live"></li>' : ''}</ol>
-      ${l.length || live !== null ? '' : `<div class="starters">${STARTERS.map(([t], i) => `<button type="button" data-starter="${i}">${inline(t)}</button>`).join('')}</div>`}
-      <form id="chat-form" class="composer">${ctx ? `<p class="ctx">על: <a href="${ctx.href}">${inline(ctx.label)}</a> <button type="button" class="link" data-ctxoff="1">להסיר</button></p>` : ''}
-        <label for="chat-q" class="sr">השאלה שלך</label><textarea id="chat-q" rows="2" maxlength="2000" placeholder="מה לא ברור?">${esc(draft)}</textarea>
-        <div class="go">${ctl ? '<button type="button" id="chat-stop">עצירה</button>' : '<button type="submit" class="primary">לשאול</button>'}${l.length && !ctl ? '<button type="button" class="link" id="chat-clear">שיחה חדשה</button>' : ''}<small>Enter שולח, Shift+Enter יורד שורה</small></div></form></div>`;
-  }
-  let draft = '';
-  const here = () => location.hash === '#chat';
-  function paint() {
-    const el = document.getElementById('live'); if (!el) return;
-    const near = window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 160;
-    el.innerHTML = `<b class="who">${NAME}</b>${live ? rich(tidy(live)) : '<p class="hint">חושב…</p>'}`;
-    if (near) window.scrollTo(0, document.documentElement.scrollHeight);
-  }
-  function refresh(down) {
-    if (!here()) return;
-    const had = document.activeElement && document.activeElement.id === 'chat-q';
-    C.render(had || down ? 'chat-q' : undefined); paint();
-    // השאלה האחרונה עולה לראש המסך, כדי לקרוא את התשובה מההתחלה.
-    const mine = down && [...document.querySelectorAll('.talk > .me')].pop();
-    if (mine) mine.scrollIntoView({ block: 'start' });
-  }
-  const about = {
-    unit: (id) => { const u = C.unit[id]; return { label: u.title, href: `#unit-${id}`, text: [...u.sections.map((s) => `${s.h}: ${s.b}`), ...u.key].join('\n') }; },
-    prob: (id) => { const p = C.prob[id]; return { label: p.title, href: `#prob-${id}`, text: `${p.q}\nפתרון (לא לחשוף בלי בקשה מפורשת): ${p.sol}` }; },
-    item: (id) => { const it = C.items[id]; return { label: `טעות ב: ${C.unit[it.u].title}`, href: '#mistakes', text: it.kind === 'tf' ? `טענה: ${it.q}\n${it.truth ? 'נכון' : 'לא נכון'}. ${it.why}` : `שאלה: ${it.q}\n${it.opts.map((o) => `${o[2] ? 'תשובה נכונה' : 'מסיח שגוי'}: ${o[0]} (${o[1]})`).join('\n')}` }; },
+  const note = () => {
+    if (hosted()) return '<p class="hint">התשובות נכתבות על ידי Claude ונשענות על תוכן האתר. הן יכולות לטעות, אז כדאי לבדוק מול ההרצאה. השימוש נספר בחשבון Claude שלך.</p>';
+    if (api) return `<p class="hint">התשובות נכתבות על ידי ${inline(MODELS.find(([m]) => m === api.model)[1].split(',')[0])} ונשענות על תוכן האתר. הן יכולות לטעות, והשימוש מחויב לפי המפתח שלך. <button type="button" class="link" data-keybox="1">הגדרות המפתח</button></p>`;
+    return '<div class="notice"><p>כרגע אני רק מחפש בתוכן האתר. עם מפתח API של Claude אוכל לענות על שאלות חופשיות.</p><button type="button" data-keybox="1">להכניס מפתח API</button></div>';
   };
+  let shown = false, big = false, keybox = false, busy = false, msg = '', draft = '', follow = true, fresh = false;
+  const keyView = () => `<form id="key-form" class="keyform"><h3>מפתח API של Claude</h3>
+      <p>יוצרים מפתח ב-<a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">Claude Console</a>. זה חשבון נפרד מ-claude.ai, והתשלום בו לפי שימוש. כדאי ליצור מפתח מיוחד לאתר הזה ולהגדיר מגבלת הוצאה.</p>
+      <label for="key-in">מפתח</label><input id="key-in" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="${api ? 'שמור. אפשר להדביק חדש' : 'sk-ant-…'}">
+      <label for="key-model">מודל</label><select id="key-model">${MODELS.map(([m, l]) => `<option value="${m}"${api && api.model === m ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      <label class="check"><input id="key-keep" type="checkbox"${api && api.keep ? ' checked' : ''}> לזכור במכשיר הזה גם אחרי סגירת הדפדפן</label>
+      <p class="hint">המפתח נשמר רק בדפדפן שלך, נשלח רק לשרת של Anthropic, ולא נכנס לגיבוי. במחשב משותף עדיף לא לסמן את האפשרות לזכור.</p>
+      <p role="status" class="keymsg">${esc(msg)}</p>
+      <div class="go"><button type="submit" class="primary"${busy ? ' disabled' : ''}>${busy ? 'בודק…' : 'שמירה'}</button><button type="button" data-keybox="0">חזרה לשיחה</button>${api ? '<button type="button" class="link danger" id="key-del">מחיקת המפתח</button>' : ''}</div></form>`;
+  const ctxLine = () => { const t = topic(); return t ? `<span>על: ${t.href ? `<a href="${t.href}">${inline(t.label)}</a>` : inline(t.label)}</span> <button type="button" class="link" data-ctxoff="${esc(t.id)}">להסיר</button>` : ''; };
+  function talkView() {
+    const l = log();
+    return `<div class="talkbox" id="talkbox">${note()}
+        <ol class="talk" aria-live="polite">${l.map(bubble).join('')}${live !== null ? '<li class="bot" id="live"></li>' : ''}</ol>
+        ${l.length || live !== null ? '' : `<p>שואלים על החומר, מבקשים רמז לתרגיל, או נותנים לי לבחון אתכם.</p><div class="starters">${STARTERS.map(([t], i) => `<button type="button" data-starter="${i}">${inline(t)}</button>`).join('')}</div>`}</div>
+      <form id="chat-form" class="composer"><p class="ctx" id="ctx">${ctxLine()}</p>
+        <label for="chat-q" class="sr">השאלה שלך</label><textarea id="chat-q" rows="2" maxlength="2000" placeholder="מה לא ברור?">${esc(draft)}</textarea>
+        <div class="go">${ctl ? '<button type="button" id="chat-stop">עצירה</button>' : '<button type="submit" class="primary">לשאול</button>'}${l.length && !ctl ? '<button type="button" class="link" id="chat-clear">שיחה חדשה</button>' : ''}</div></form>`;
+  }
+  const root = document.getElementById('chat'), button = document.getElementById('fab');
+  function fab() {
+    button.innerHTML = CROWN + (fresh ? '<i></i>' : '');
+    button.setAttribute('aria-label', fresh ? `${NAME}: יש תשובה חדשה` : `לשאול את ${NAME}`);
+    button.setAttribute('aria-expanded', shown);
+    button.hidden = shown;
+  }
+  function paint() {
+    const el = document.getElementById('live'), box = document.getElementById('talkbox');
+    if (el) el.innerHTML = `<b class="who">${NAME}</b>${live ? rich(tidy(live)) : '<p class="hint">חושב…</p>'}`;
+    // השאלה האחרונה עולה לראש החלון ונשארת שם, כדי לקרוא את התשובה מההתחלה.
+    const mine = box && follow && [...box.querySelectorAll('.me')].pop();
+    if (mine) box.scrollTop = mine.offsetTop - 8;
+  }
+  function refresh(focus) {
+    root.hidden = !shown;
+    document.body.classList.toggle('chat-open', shown && !big);
+    if (!shown) return;
+    const a = document.activeElement, had = focus || (root.contains(a) && a.id), box = document.getElementById('talkbox'), top = box ? box.scrollTop : null;
+    const typed = document.getElementById('key-in') ? document.getElementById('key-in').value : '';
+    root.classList.toggle('big', big);
+    root.innerHTML = `<header><span class="crown">${CROWN}</span><h2 id="chat-t">${NAME}</h2><button type="button" id="chat-big" aria-pressed="${big}">${big ? 'הקטנה' : 'הגדלה'}</button><button type="button" id="chat-close">סגירה</button></header>${keybox ? keyView() : talkView()}`;
+    if (keybox) document.getElementById('key-in').value = typed;
+    const now = document.getElementById('talkbox');
+    if (now && top !== null) now.scrollTop = top;
+    paint();
+    const f = had && document.getElementById(had);
+    if (f) f.focus({ preventScroll: true });
+  }
+  function open(focus = true) {
+    shown = true; fresh = false; follow = true; connect(); fab();
+    refresh(focus && !keybox ? 'chat-q' : undefined);
+  }
+  function close() { shown = false; refresh(); fab(); button.focus({ preventScroll: true }); }
+  async function saveKey() {
+    if (busy) return;
+    const typed = document.getElementById('key-in').value.trim(), key = typed || (api && api.key) || '';
+    const next = { key, model: document.getElementById('key-model').value, keep: document.getElementById('key-keep').checked };
+    if (!/^sk-ant-[\w-]{20,}$/.test(key) || key.startsWith('sk-ant-admin')) { msg = 'מפתח API מתחיל ב-sk-ant ואינו מפתח ניהול. כדאי להעתיק אותו שוב.'; refresh('key-in'); return; }
+    const before = api; api = next; busy = true; msg = ''; refresh();
+    try {
+      await (await client(key)).models.retrieve(next.model);   // בדיקה בלי עלות
+      setKey(next); keybox = false; busy = false; refresh('chat-q');
+    } catch (e) { api = before; busy = false; msg = ERR[keyError(e)] || ERR.other; refresh('key-in'); }
+  }
+  const narrow = () => window.matchMedia('(max-width:860px)').matches;
 
   C.chat = {
-    view, paint,
-    link: (kind, id, text) => `<a href="#chat" data-about="${kind}:${id}">${text}</a>`,
+    open, close, forget() { setKey(null); refresh(); },
+    link: (kind, id, text) => `<button type="button" class="ask" data-about="${kind}:${id}">${text}</button>`,
+    // נקרא אחרי כל ציור של המסך הראשי, כדי שהצ'אט יידע על מה מסתכלים עכשיו.
+    sync(moved) { if (moved) pinned = null; const el = document.getElementById('ctx'), h = ctxLine(); if (el && el.innerHTML !== h) el.innerHTML = h; },
     click(t) {
-      const a = t.closest('a[data-about]');
-      if (a) { const [k, id] = a.dataset.about.split(':'); ctx = about[k](id); return true; }
-      const b = t.closest('button'); if (!b) return false;
-      if (b.dataset.starter) { send(STARTERS[b.dataset.starter][1]); return true; }
-      if (b.dataset.ctxoff) { ctx = null; refresh(); return true; }
-      if (b.id === 'chat-stop') { ctl.abort(); return true; }
-      if (b.id === 'chat-clear') { S.s.chat = []; ctx = null; S.save(); refresh(); return true; }
-      return false;
+      const a = t.closest('[data-about], a[href="#chat"]');
+      if (a) { if (a.dataset.about) { const [k, id] = a.dataset.about.split(':'); pinned = about[k](id); off = ''; } keybox = false; open(); return true; }
+      if (t.closest('#fab')) { open(); return true; }
+      if (!root.contains(t)) return false;
+      if (t.closest('a')) { if (narrow() && !t.closest('a[target]')) close(); return false; }
+      const b = t.closest('button'); if (!b) return true;
+      if (b.dataset.starter) send(STARTERS[b.dataset.starter][1]);
+      else if (b.dataset.ctxoff) { off = b.dataset.ctxoff; pinned = null; refresh('chat-q'); }
+      else if (b.dataset.keybox) { keybox = b.dataset.keybox === '1'; msg = ''; refresh(keybox ? 'key-in' : 'chat-q'); }
+      else if (b.id === 'key-del') { setKey(null); msg = 'המפתח נמחק מהדפדפן.'; document.getElementById('key-in').value = ''; refresh('key-in'); }
+      else if (b.id === 'chat-stop') ctl.abort();
+      else if (b.id === 'chat-clear') { S.s.chat = []; S.save(); refresh('chat-q'); }
+      else if (b.id === 'chat-big') { big = !big; refresh('chat-big'); }
+      else if (b.id === 'chat-close') close();
+      return b.type !== 'submit';
     },
-    input(t) { if (t.id !== 'chat-q') return false; draft = t.value; return true; },
-    submit() { if (ctl) return; const q = draft; draft = ''; send(q); },
-    search, tidy, prompt,
+    input(t) { if (!root.contains(t)) return false; if (t.id === 'chat-q') draft = t.value; return true; },
+    submit(f) {
+      if (f.id === 'key-form') { saveKey(); return true; }
+      if (f.id !== 'chat-form') return false;
+      if (!ctl) { const q = draft; draft = ''; send(q); }
+      return true;
+    },
+    key(e) {
+      if (!root.contains(e.target)) return false;
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      else if (e.target.id === 'chat-q' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); C.chat.submit(e.target.form); }
+      return true;
+    },
+    search, tidy, turns,
   };
+  ['wheel', 'touchmove'].forEach((n) => root.addEventListener(n, () => { follow = false; }, { passive: true }));
+  fab();
 })();

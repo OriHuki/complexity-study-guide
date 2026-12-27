@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src https://api.anthropic.com">
 <title>סיבוכיות: מדריך למבחן</title>
 <meta name="claude:search" content="Hebrew study guide for a university complexity theory course. Topic summaries, flashcards, multiple-choice and true/false practice with explanations, proof problems with staged hints and solutions, timed practice exams, a mistake log and small interactive demos. Light paper-like layout with a clickable map of complexity classes.">
 <meta name="description" content="מדריך לימוד אינטראקטיבי למבחן בתורת הסיבוכיות: סיכומים, כרטיסיות, שאלות אמריקאיות, הוכחות עם רמזים ומבחני תרגול.">
@@ -12,6 +13,8 @@
 <header id="bar"><button id="menu" type="button" aria-expanded="false" aria-controls="side">תפריט</button><a href="#home">סיבוכיות</a></header>
 <aside id="side"><a class="brand" href="#home">סיבוכיות <span>מדריך למבחן</span></a><nav id="nav" aria-label="ראשי"></nav><button id="theme" type="button" class="link"></button></aside>
 <main id="main"></main>
+<button id="fab" type="button" aria-controls="chat"></button>
+<section id="chat" class="chat" aria-labelledby="chat-t" hidden></section>
 <script src="data/config.js"></script>
 <script src="data/units.js"></script>
 <script src="data/cards.js"></script>
