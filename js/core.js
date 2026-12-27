@@ -5,7 +5,7 @@
   /* ---------- שמירה ---------- */
   const blank = () => ({
     v: 1, status: {}, notes: {}, cards: {}, q: {}, wrong: {}, probs: {}, pnotes: {},
-    days: {}, examDate: '', theme: 'light', exam: null, best: 0,
+    days: {}, examDate: '', theme: 'light', exam: null, best: 0, chat: [],
   });
   let state = blank();
   let persistent = true;

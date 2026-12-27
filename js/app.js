@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const main = $('main');
   const nav = [
-    ['', [['home', 'בית']]],
+    ['', [['home', 'בית'], ['chat', 'לשאול את אורי המלך']]],
     ['ללמוד', [['learn', 'סיכומים לפי נושא'], ['cards', 'כרטיסיות'], ['sheet', 'דף נוסחאות'], ['lab', 'מעבדה']]],
     ['לתרגל', [['quiz', 'אמריקאיות'], ['truefalse', 'נכון / לא נכון'], ['problems', 'שאלות עם רמזים'], ['exams', 'מבחני תרגול']]],
     ['לעקוב', [['mistakes', 'יומן טעויות']]],
@@ -78,7 +78,7 @@
       <div class="cols"><article class="prose">${u.sections.map((s) => `<h2>${inline(s.h)}${s.inf ? ` ${inf}` : ''}</h2>${rich(s.b)}`).join('')}</article>
       <aside><section class="box key"><h2>לזכור</h2><ul>${u.key.map((k) => `<li>${inline(k)}</li>`).join('')}</ul></section>
       <section class="box trap"><h2>מלכודות במבחן</h2><ul>${u.traps.map((k) => `<li>${inline(k)}</li>`).join('')}</ul></section>
-      <section class="box"><h2>לתרגל את היחידה</h2><ul class="plain"><li><a href="#quiz" data-preset="mcq" data-u="${id}">${C.mcq[id].length} שאלות אמריקאיות</a></li><li><a href="#truefalse" data-preset="tf" data-u="${id}">${C.tf[id].length} סעיפי נכון / לא נכון</a></li><li><a href="#cards" data-cards="${id}">${C.cards[id].length} כרטיסיות</a></li>${pr.map((p) => `<li><a href="#prob-${p.id}">${inline(p.title)}</a> <small>${C.levels[p.d]}</small></li>`).join('')}</ul>${st.seen ? `<p class="hint">עד עכשיו: ${st.acc}% הצלחה.</p>` : ''}</section>
+      <section class="box"><h2>לתרגל את היחידה</h2><ul class="plain"><li><a href="#quiz" data-preset="mcq" data-u="${id}">${C.mcq[id].length} שאלות אמריקאיות</a></li><li><a href="#truefalse" data-preset="tf" data-u="${id}">${C.tf[id].length} סעיפי נכון / לא נכון</a></li><li><a href="#cards" data-cards="${id}">${C.cards[id].length} כרטיסיות</a></li>${pr.map((p) => `<li><a href="#prob-${p.id}">${inline(p.title)}</a> <small>${C.levels[p.d]}</small></li>`).join('')}</ul>${st.seen ? `<p class="hint">עד עכשיו: ${st.acc}% הצלחה.</p>` : ''}<p class="asklink">${C.chat.link('unit', id, 'לשאול את אורי המלך על היחידה')}</p></section>
       <section class="box"><h2><label for="note-${id}">ההערות שלי</label></h2><textarea id="note-${id}" data-note="${id}" rows="6" placeholder="נשמר אוטומטית">${esc(S.s.notes[id] || '')}</textarea></section></aside></div>
       <nav class="pn">${prev ? `<a href="#unit-${prev.id}">הקודמת: ${inline(prev.title)}</a>` : '<span></span>'}${next ? `<a href="#unit-${next.id}">הבאה: ${inline(next.title)}</a>` : ''}</nav>`;
   }
@@ -139,7 +139,7 @@
     const o = open[p.id] || (open[p.id] = { h: 0, sol: false });
     return `<div class="stem">${rich(p.q)}</div>
       ${inExam ? '' : p.hints.slice(0, o.h).map((h, i) => `<div class="hintbox"><b>רמז ${i + 1}</b> ${inline(h)}</div>`).join('')}
-      <div class="go">${!inExam && o.h < p.hints.length ? `<button type="button" data-hint="${p.id}">רמז ${o.h + 1} מתוך ${p.hints.length}</button>` : ''}<button type="button" data-sol="${p.id}">${o.sol ? 'הסתרת הפתרון' : 'הצגת הפתרון'}</button></div>
+      <div class="go">${!inExam && o.h < p.hints.length ? `<button type="button" data-hint="${p.id}">רמז ${o.h + 1} מתוך ${p.hints.length}</button>` : ''}<button type="button" data-sol="${p.id}">${o.sol ? 'הסתרת הפתרון' : 'הצגת הפתרון'}</button>${inExam ? '' : C.chat.link('prob', p.id, 'לשאול את אורי המלך')}</div>
       ${o.sol ? `<div class="solution prose">${rich(p.sol)}</div>` : ''}`;
   }
   function problem(id) {
@@ -185,7 +185,7 @@
       <div class="filters"><select id="mf-u" aria-label="נושא"><option value="">כל הנושאים</option>${C.units.map((u) => `<option value="${u.id}"${mf.u === u.id ? ' selected' : ''}>${flat(u.title)}</option>`).join('')}</select>
         <div class="seg" role="group"><button type="button" data-mfall="0" aria-pressed="${!mf.all}">פתוחות</button><button type="button" data-mfall="1" aria-pressed="${mf.all}">הכול</button></div>${C.queue().length ? '<a class="btn primary" href="#review">לתרגל את התור</a>' : ''}</div>
       ${list.map((w) => `<article class="mist ${w.fixed >= 2 ? 'fixed' : ''}"><p class="meta">${fmt(w.at)} · <a href="#unit-${w.it.u}">${inline(C.unit[w.it.u].title)}</a> · ${w.times === 1 ? 'טעות אחת' : `${w.times} טעויות`}${w.fixed >= 2 ? ' · תוקן' : w.fixed ? ' · נשארה תשובה נכונה אחת' : ''}</p>
-        <div class="stem">${rich(w.it.q)}</div><p><b>ענית:</b> ${inline(w.chosen)}</p><p><b>נכון:</b> ${w.it.kind === 'tf' ? (w.it.truth ? 'הטענה נכונה. ' : 'הטענה לא נכונה. ') + inline(w.it.why) : `${inline(w.it.opts[0][0])}. ${inline(w.it.opts[0][1])}`}</p></article>`).join('') || '<p class="empty">אין טעויות פתוחות בסינון הזה.</p>'}
+        <div class="stem">${rich(w.it.q)}</div><p><b>ענית:</b> ${inline(w.chosen)}</p><p><b>נכון:</b> ${w.it.kind === 'tf' ? (w.it.truth ? 'הטענה נכונה. ' : 'הטענה לא נכונה. ') + inline(w.it.why) : `${inline(w.it.opts[0][0])}. ${inline(w.it.opts[0][1])}`}</p><p>${C.chat.link('item', w.it.id, 'לא ברור? לשאול את אורי המלך')}</p></article>`).join('') || '<p class="empty">אין טעויות פתוחות בסינון הזה.</p>'}
       ${failed.length ? `<h2>שאלות פתוחות שלא הצליחו</h2><ul class="plain">${failed.map((p) => `<li><a href="#prob-${p.id}">${inline(p.title)}</a></li>`).join('')}</ul>` : ''}`
       : '<section class="panel empty"><h2>עוד אין טעויות</h2><p>אחרי הסבב הראשון של שאלות הן יופיעו כאן, עם התשובה שלך והתשובה הנכונה.</p><a class="btn primary" href="#quiz">לסבב הראשון</a></section>'}`;
   }
@@ -195,7 +195,7 @@
     const h = decodeURIComponent(location.hash.slice(1)) || 'home';
     if (h.startsWith('unit-') && C.unit[h.slice(5)]) return ['learn', () => unit(h.slice(5))];
     if (h.startsWith('prob-') && C.prob[h.slice(5)]) return ['problems', () => problem(h.slice(5))];
-    const v = { home, learn: () => unitList('סיכומים לפי נושא').replace('<h2>', '<h1>').replace('</h2>', '</h1>'), cards, sheet, lab: C.lab.view, quiz: C.quiz.view, truefalse: C.quiz.view, review: C.quiz.view, problems, exams, mistakes };
+    const v = { home, learn: () => unitList('סיכומים לפי נושא').replace('<h2>', '<h1>').replace('</h2>', '</h1>'), cards, sheet, lab: C.lab.view, chat: C.chat.view, quiz: C.quiz.view, truefalse: C.quiz.view, review: C.quiz.view, problems, exams, mistakes };
     return v[h] ? [h, v[h]] : ['home', home];
   }
   function render(focusId) {
@@ -205,6 +205,7 @@
     const cur = name === 'review' ? 'mistakes' : name;
     document.querySelectorAll('#nav a').forEach((a) => a.toggleAttribute('aria-current', a.hash === `#${cur}`));
     if (focusId && $(focusId)) $(focusId).focus({ preventScroll: true });
+    if (name === 'chat') C.chat.paint();
     if (name === 'exams') { examClock(); if (!examTick) examTick = setInterval(examClock, 1000); }
     const h1 = main.querySelector('h1');
     document.title = name === 'home' || !h1 ? 'סיבוכיות: מדריך למבחן' : `${h1.textContent} · סיבוכיות`;
@@ -232,7 +233,7 @@
     if (a) { preset = true; C.quiz.preset({ kind: a.dataset.preset, units: [a.dataset.u], d: 0 }); return; }
     const cd = t.closest('a[data-cards]');
     if (cd) { fc.u = cd.dataset.cards; fc.all = true; fc.list = null; return; }
-    if (main.contains(t) && (C.quiz.click(t) || C.lab.click(t))) return;
+    if (main.contains(t) && (C.quiz.click(t) || C.lab.click(t) || C.chat.click(t))) return;
     const b = t.closest('button, a[data-exam]'); if (!b) return;
     const D = b.dataset;
     if (b.id === 'menu') { const on = document.body.classList.toggle('menu'); b.setAttribute('aria-expanded', on); return; }
@@ -254,7 +255,7 @@
   });
   document.addEventListener('input', (e) => {
     const t = e.target;
-    if (C.lab.input(t)) return;
+    if (C.lab.input(t) || C.chat.input(t)) return;
     if (t.dataset.note) { S.s.notes[t.dataset.note] = t.value; S.save(); }
     else if (t.dataset.pnote) { S.s.pnotes[t.dataset.pnote] = t.value; S.save(); }
     else if (t.id === 'sh-q') { sh.q = t.value; $('sheet').innerHTML = sheetCards(); }
@@ -270,7 +271,9 @@
       const mx = +t.max; S.s.exam.pts[t.dataset.pt] = Math.max(0, Math.min(mx, +t.value || 0)); S.save(); render();
     }
   });
+  document.addEventListener('submit', (e) => { if (e.target.id === 'chat-form') { e.preventDefault(); C.chat.submit(); } });
   document.addEventListener('keydown', (e) => {
+    if (e.target.id === 'chat-q' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); C.chat.submit(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (C.quiz.key(e)) { e.preventDefault(); return; }
     if (location.hash === '#cards' && fc.list && fc.list[fc.i]) {

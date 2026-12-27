@@ -16,6 +16,7 @@ An interactive Hebrew study guide for a university **complexity theory** final e
 | **127 flashcards** | `Space` flips, `1`–`4` grades and schedules the next review |
 | **Cheat sheet** | Searchable and filterable by type and topic |
 | **Mistake log** | Wrong answers are collected automatically and leave the queue after two correct answers in a row |
+| **Study chatbot** (אורי המלך) | Explains the material, gives hints, and quizzes you, grounded in the site's own content. See below for where it runs |
 | **Lab** | Live 3SAT → CLIQUE reduction, Savitch recursion stack, and an exact probability-amplification calculator |
 
 Progress, notes and streaks are saved in the browser (`localStorage`), with copy/paste backup between devices. The exam date is editable on the home screen.
@@ -28,6 +29,15 @@ Open `index.html` in a browser. That's all.
 npm test        # content checks + brute-force check of the reductions (Node 18+)
 npm run build   # one self-contained file: dist/complexity-study-guide.html
 ```
+
+## The chatbot, and why there is no API key here
+
+A static public site cannot keep a secret, so the repository contains no key and calls no server.
+
+- **Published as a claude.ai artifact:** the page asks Claude through the platform (`window.claude`), using the viewer's own account and consent. Each question is sent with the most relevant passages from `data/`, found by a small keyword search in `js/chat.js`.
+- **Anywhere else** (a local file, GitHub Pages): the same screen falls back to that search and shows the matching passages, and says so.
+
+Answers are treated as untrusted text: LaTeX and Markdown are converted to the site's own syntax and escaped before rendering.
 
 ## Checking the math
 
@@ -42,6 +52,7 @@ data/       content only: units, cards, questions, problems, exams, exam date
 js/core.js  storage, math/RTL text rendering, statistics
 js/quiz.js  quiz engine
 js/lab.js   interactive demos
+js/chat.js  study chatbot: content search, prompt, answer rendering
 js/app.js   screens and routing
 scripts/    validation, reduction checks, single-file build
 ```
