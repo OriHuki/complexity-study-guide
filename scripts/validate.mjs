@@ -1,0 +1,38 @@
+// בדיקת שלמות התוכן: מבנה, כפילויות, הפניות וסוגריים מאוזנים בביטויים.
+import { load } from './load.mjs';
+const C = load(), errs = [];
+const bad = (m) => errs.push(m);
+const text = (where, s) => {
+  if (typeof s !== 'string' || !s.trim()) return bad(`${where}: טקסט ריק`);
+  for (const line of s.split('\n')) if ((line.match(/\$/g) || []).length % 2) bad(`${where}: מספר אי-זוגי של $ : ${line.slice(0, 60)}`);
+  if (((s.match(/\*\*/g) || []).length) % 2) bad(`${where}: הדגשה לא סגורה`);
+  if (/undefined|\.\.\.$/.test(s)) bad(`${where}: טקסט חשוד`);
+  const html = C.text.rich(s);
+  if (/\$|\\/.test(html)) bad(`${where}: סימון שלא רונדר`);
+};
+const seen = new Set();
+const uniq = (w, s) => { const k = w.split(' ')[0] + s; if (seen.has(k)) bad(`${w}: כפול`); seen.add(k); };
+for (const u of C.units) {
+  u.sections.forEach((s, i) => { text(`${u.id} sec${i}`, s.h); text(`${u.id} sec${i}`, s.b); });
+  [...u.key, ...u.traps].forEach((k) => text(`${u.id} box`, k));
+  C.mcq[u.id].forEach((q, i) => {
+    const w = `mcq ${u.id}/${i}`;
+    if (q.length < 5 || q[3].length !== 3) bad(`${w}: צריך תשובה אחת ושלושה מסיחים`);
+    if (![1, 2, 3].includes(q[4])) bad(`${w}: רמה`);
+    [q[0], q[1], q[2], ...q[3].flat()].forEach((s) => text(w, s));
+    if (new Set([q[1], ...q[3].map((d) => d[0])]).size !== 4) bad(`${w}: שתי תשובות זהות`);
+    uniq(w, q[0]);
+  });
+  C.tf[u.id].forEach((q, i) => { const w = `tf ${u.id}/${i}`; text(w, q[0]); text(w, q[2]); if (typeof q[1] !== 'boolean') bad(w); uniq(w, q[0]); });
+  C.cards[u.id].forEach((c, i) => { const w = `card ${u.id}/${i}`; text(w, c[0]); text(w, c[1]); uniq(w, c[0]); });
+}
+for (const p of C.problems) { if (!C.unit[p.u] || ![1, 2, 3].includes(p.d)) bad(p.id); [p.title, p.q, p.sol, ...p.hints].forEach((s) => text(`prob ${p.id}`, s)); }
+C.sheet.forEach(([u, , h, b]) => { if (!C.unit[u]) bad(`sheet ${h}`); text(`sheet ${h}`, h); text(`sheet ${h}`, b); });
+for (const e of C.exams) {
+  if (e.parts.reduce((a, p) => a + p.pts, 0) !== 100) bad(`${e.id}: הניקוד אינו 100`);
+  for (const p of e.parts) { if (p.tf) p.tf.forEach(([u, i]) => C.tf[u][i] || bad(`${e.id}: tf ${u}/${i}`)); else if (!C.prob[p.prob]) bad(`${e.id}: ${p.prob}`); }
+}
+const n = (o) => Object.values(o).flat().length;
+console.log(`יחידות ${C.units.length} | אמריקאיות ${n(C.mcq)} | נכון/לא נכון ${n(C.tf)} | כרטיסיות ${n(C.cards)} | שאלות פתוחות ${C.problems.length} | מבחנים ${C.exams.length}`);
+if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
+console.log('התוכן תקין');

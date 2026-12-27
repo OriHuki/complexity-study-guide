@@ -1,0 +1,11 @@
+{
+  "name": "complexity-study-guide",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive Hebrew study guide for a complexity theory final exam. No dependencies.",
+  "scripts": {
+    "test": "node scripts/validate.mjs && node scripts/verify-reductions.mjs",
+    "build": "node scripts/build.mjs"
+  }
+}

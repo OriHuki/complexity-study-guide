@@ -1,0 +1,209 @@
+// שכבת הבסיס: שמירה בדפדפן, רינדור טקסט ומתמטיקה, ואינדקס של כל פריטי התרגול.
+(function () {
+  const C = window.CSG;
+
+  /* ---------- שמירה ---------- */
+  const blank = () => ({
+    v: 1, status: {}, notes: {}, cards: {}, q: {}, wrong: {}, probs: {}, pnotes: {},
+    days: {}, examDate: '', theme: 'light', exam: null, best: 0,
+  });
+  let state = blank();
+  let persistent = true;
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(C.config.storageKey);
+      if (raw) state = merge(JSON.parse(raw));
+    } catch (e) { persistent = false; }
+  }
+  // קלט חיצוני (גיבוי או אחסון ישן) נכנס רק אם הסוג של כל שדה תואם.
+  function merge(raw) {
+    const out = blank();
+    if (!raw || typeof raw !== 'object') return out;
+    for (const k of Object.keys(out)) {
+      if (!(k in raw) || raw[k] == null) continue;
+      if (out[k] === null || typeof raw[k] === typeof out[k]) out[k] = raw[k];
+    }
+    return out;
+  }
+  function save() {
+    try { localStorage.setItem(C.config.storageKey, JSON.stringify(state)); }
+    catch (e) { persistent = false; }
+  }
+
+  const dayKey = (d = new Date()) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  function touchDay(n = 1) {
+    const k = dayKey();
+    state.days[k] = (state.days[k] || 0) + n;
+  }
+  function streak() {
+    let n = 0;
+    const d = new Date();
+    d.setHours(12, 0, 0, 0);
+    if (!state.days[dayKey(d)]) d.setDate(d.getDate() - 1);
+    while (state.days[dayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  function daysToExam() {
+    const [y, m, d] = (state.examDate || C.config.examDate).split('-').map(Number);
+    const now = new Date();
+    return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  }
+
+  C.store = {
+    get s() { return state; }, get persistent() { return persistent; },
+    save, touchDay, streak, daysToExam, dayKey,
+    export: () => JSON.stringify(state),
+    import(text) { state = merge(JSON.parse(text)); save(); },
+    reset() { state = blank(); save(); },
+  };
+
+  /* ---------- טקסט ומתמטיקה ---------- */
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // קבוצה בסוגריים מסולסלים החל מ-i (s[i] === '{'). מחזיר [תוכן, אינדקס אחרי הסוגר].
+  function group(s, i) {
+    let depth = 0;
+    for (let j = i; j < s.length; j++) {
+      if (s[j] === '{') depth++;
+      else if (s[j] === '}' && --depth === 0) return [s.slice(i + 1, j), j + 1];
+    }
+    return [s.slice(i + 1), s.length];
+  }
+  function mathInner(s) {
+    let out = '';
+    for (let i = 0; i < s.length;) {
+      if (s.startsWith('overline{', i)) {
+        const [g, j] = group(s, i + 8);
+        out += `<span class="ov">${mathInner(g)}</span>`; i = j;
+      } else if ((s[i] === '^' || s[i] === '_') && i + 1 < s.length) {
+        const tag = s[i] === '^' ? 'sup' : 'sub';
+        let g, j;
+        if (s[i + 1] === '{') [g, j] = group(s, i + 1);
+        else { g = [...s.slice(i + 1)][0]; j = i + 1 + g.length; }
+        out += `<${tag}>${mathInner(g)}</${tag}>`; i = j;
+      } else { out += esc(s[i]); i++; }
+    }
+    return out;
+  }
+  // מקף בין שמות (SUBSET-SUM) לא נשבר בין שורות; כל מקף אחר הוא סימן חיסור.
+  const dashes = (s) => s.replace(/([A-Z]{2,})-(?=[0-9]*[A-Z]{2,})/g, '$1\u2011').replace(/-/g, '\u2212');
+  const math = (s) => `<bdi dir="ltr" class="m${s.length < 26 ? ' nb' : ''}">${mathInner(dashes(s))}</bdi>`;
+
+  const OPEN = '{⟨', CLOSE = '}⟩';
+  function balance(s) {
+    let d = 0;
+    for (const c of s) { if (OPEN.includes(c)) d++; else if (CLOSE.includes(c)) d--; }
+    return d;
+  }
+  // מילה לועזית שצמודה לביטוי (gap-3SAT[α,1], EXP-hard, SUBSET-SUM ∈ P) נכנסת איתו לאותה יחידה,
+  // אחרת הדפדפן מסדר את שני החלקים מימין לשמאל.
+  function glue(t) {
+    for (let i = 1; i < t.length; i += 2) {
+      while (t[i + 1] === '-' && i + 2 < t.length) t.splice(i, 3, `${t[i]}\u2011${t[i + 2]}`);
+      const after = (t[i + 1] || '').match(/^-[A-Za-z][A-Za-z-]*/);
+      if (after) { t[i] += after[0].replace(/-/g, '\u2011'); t[i + 1] = t[i + 1].slice(after[0].length); }
+      const before = /^[∈∉≤≥⊆⊊=[⇔⇒↦→]/.test(t[i]) && t[i - 1].match(/[A-Za-z0-9][A-Za-z0-9-]*\s?$/);
+      if (before) { t[i] = before[0].replace(/-/g, '\u2011') + t[i]; t[i - 1] = t[i - 1].slice(0, before.index); }
+    }
+    return t;
+  }
+  // שורה אחת: מפצלים לפי $. ביטוי שנפתח בסוגר ונסגר רק אחרי טקסט עברי ({φ : φ אינה ספיקה})
+  // נעטף כולו כיחידה משמאל לימין, כדי שהסוגריים יופיעו בצדדים הנכונים.
+  function inline(line) {
+    const t = glue(line.replace(/\\/g, '').split('$'));
+    // חץ בתוך משפט עברי צריך להצביע שמאלה. בין שתי מילים לועזיות הוא נשאר כמו שהוא.
+    const flip = (x) => x.replace(/[→⇒]/g, (c, k) => (/[A-Za-z0-9]\s*$/.test(x.slice(0, k)) && /^\s*[A-Za-z0-9]/.test(x.slice(k + 1)) ? c : c === '→' ? '←' : '⇐'));
+    const text = (x) => esc(flip(x)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code dir="ltr">$1</code>');
+    let out = '';
+    for (let i = 0; i < t.length; i++) {
+      if (i % 2 === 0) { out += text(t[i]); continue; }
+      let bal = balance(t[i]);
+      if (bal > 0) {
+        let j = i;
+        while (bal > 0 && j + 2 < t.length) { j += 2; bal += balance(t[j]); }
+        if (bal <= 0 && j > i) {
+          const cut = t[i].indexOf(' : ');
+          const head = cut < 0 ? t[i] : t[i].slice(0, cut + 3);
+          let inner = cut < 0 ? '' : (t[i].slice(cut + 3) && math(t[i].slice(cut + 3)));
+          for (let k = i + 1; k < j; k++) inner += k % 2 ? math(t[k]) : text(t[k]);
+          const last = t[j];
+          let c = last.length - 1;
+          while (c >= 0 && !CLOSE.includes(last[c])) c--;
+          if (last.slice(0, c)) inner += math(last.slice(0, c));
+          out += `<bdi dir="ltr" class="m set">${mathInner(head)}<bdi dir="rtl" class="intext">${inner}</bdi>${mathInner(last.slice(c))}</bdi>`;
+          i = j; continue;
+        }
+      }
+      out += math(t[i]);
+    }
+    return out;
+  }
+  function rich(src) {
+    const out = [];
+    let list = null;
+    const close = () => { if (list) { out.push(`</${list}>`); list = null; } };
+    for (const raw of String(src).split('\n')) {
+      const line = raw.trim();
+      const ul = line.match(/^- (.*)/), ol = line.match(/^\d+\. (.*)/);
+      if (ul || ol) {
+        const tag = ul ? 'ul' : 'ol';
+        if (list !== tag) { close(); out.push(`<${tag}>`); list = tag; }
+        out.push(`<li>${inline((ul || ol)[1])}</li>`);
+      } else {
+        close();
+        if (line) out.push(`<p>${inline(line)}</p>`);
+      }
+    }
+    close();
+    return out.join('');
+  }
+  C.text = { esc, inline, rich };
+
+  /* ---------- אינדקס פריטים ---------- */
+  C.unit = Object.fromEntries(C.units.map((u) => [u.id, u]));
+  C.items = {};
+  C.units.forEach((u) => {
+    (C.mcq[u.id] || []).forEach((q, i) => {
+      const id = `m-${u.id}-${i}`;
+      C.items[id] = { id, u: u.id, kind: 'mcq', q: q[0], opts: [[q[1], q[2], true], ...q[3].map((d) => [d[0], d[1], false])], d: q[4], src: q[5] || '' };
+    });
+    (C.tf[u.id] || []).forEach((q, i) => {
+      const id = `t-${u.id}-${i}`;
+      C.items[id] = { id, u: u.id, kind: 'tf', q: q[0], truth: q[1], why: q[2], d: q[3], src: q[4] || '' };
+    });
+  });
+  C.flash = C.units.flatMap((u) => (C.cards[u.id] || []).map((c, i) => ({ id: `f-${u.id}-${i}`, u: u.id, front: c[0], back: c[1] })));
+  C.prob = Object.fromEntries(C.problems.map((p) => [p.id, p]));
+  C.levels = { 1: 'בסיס', 2: 'בינוני', 3: 'מאתגר' };
+  C.statuses = { 0: 'לא התחלתי', 1: 'בחזרה', 2: 'שולט/ת' };
+
+  // רישום תשובה: סטטיסטיקה, יומן טעויות ותור חזרה. פריט יוצא מהתור אחרי שתי תשובות נכונות ברצף.
+  C.record = function (id, ok, chosen) {
+    const r = state.q[id] || (state.q[id] = { n: 0, ok: 0 });
+    r.n++; if (ok) r.ok++; r.last = ok ? 1 : 0;
+    const w = state.wrong[id];
+    if (!ok) state.wrong[id] = { times: (w ? w.times : 0) + 1, at: Date.now(), chosen: String(chosen || ''), fixed: 0 };
+    else if (w && w.fixed < 2) w.fixed++;
+    touchDay(); save();
+  };
+  C.queue = () => Object.keys(state.wrong).filter((id) => C.items[id] && state.wrong[id].fixed < 2);
+  C.unitStats = function (u) {
+    let n = 0, ok = 0, seen = 0, total = 0;
+    for (const it of Object.values(C.items)) {
+      if (it.u !== u) continue;
+      total++;
+      const r = state.q[it.id];
+      if (r) { seen++; n += r.n; ok += r.ok; }
+    }
+    return { total, seen, acc: n ? Math.round(100 * ok / n) : null };
+  };
+  C.shuffle = function (a) {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+  load();
+})();

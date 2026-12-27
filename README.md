@@ -1,0 +1,57 @@
+# Complexity Study Guide · סיבוכיות: מדריך למבחן
+
+An interactive Hebrew study guide for a university **complexity theory** final exam: summaries, spaced flashcards, auto-explained quizzes, proof problems with staged hints, and timed practice exams. Plain HTML, CSS and JavaScript, with no dependencies and no build step.
+
+![Home screen: exam countdown, map of complexity classes, and next steps](docs/home.png)
+
+## What's inside
+
+| | |
+|---|---|
+| **11 topic units** | From time complexity to BPP and hardness of approximation, each with key facts and common exam traps |
+| **148 multiple-choice questions** | Every distractor has its own explanation of why it is wrong |
+| **92 true/false claims** | With a short justification, in the format of the exam's first question |
+| **44 proof problems** | Filtered by topic and difficulty; hints open one at a time, then the full solution |
+| **3 practice exams** | 3 hours, 100 points, self-graded against the solutions |
+| **109 flashcards** | `Space` flips, `1`–`4` grades and schedules the next review |
+| **Cheat sheet** | Searchable and filterable by type and topic |
+| **Mistake log** | Wrong answers are collected automatically and leave the queue after two correct answers in a row |
+| **Lab** | Live 3SAT → CLIQUE reduction, Savitch recursion stack, and an exact probability-amplification calculator |
+
+Progress, notes and streaks are saved in the browser (`localStorage`), with copy/paste backup between devices. The exam date is editable on the home screen.
+
+## Run it
+
+Open `index.html` in a browser. That's all.
+
+```bash
+npm test        # content checks + brute-force check of the reductions (Node 18+)
+npm run build   # one self-contained file: dist/complexity-study-guide.html
+```
+
+## Checking the math
+
+A study guide with a wrong reduction is worse than none. `scripts/verify-reductions.mjs` implements 19 of the reductions taught on the site and compares source and target answers by brute force on hundreds of small random instances. It does not replace a proof, but it catches an off-by-one in `k` or a broken gadget. `scripts/validate.mjs` checks the structure of all the content, and both run in CI.
+
+## Structure
+
+```
+index.html
+css/style.css
+data/       content only: units, cards, questions, problems, exams, exam date
+js/core.js  storage, math/RTL text rendering, statistics
+js/quiz.js  quiz engine
+js/lab.js   interactive demos
+js/app.js   screens and routing
+scripts/    validation, reduction checks, single-file build
+```
+
+Content is separate from code. To update a topic, edit the files in `data/`; see [docs/content.md](docs/content.md).
+
+The least obvious part is text rendering: formulas such as `{⟨φ⟩ : φ אינה ספיקה}` mix left-to-right math with Hebrew inside one expression. `js/core.js` parses a small `$…$` syntax and isolates each piece so brackets and operators stay in the right order.
+
+## About the content
+
+- Unofficial, and not affiliated with any university or course staff.
+- Questions were written for this project. "בהשראת" marks the past exam or exercise that inspired a question. No course files are included.
+- Units marked **[INFERRED]** (randomised algorithms, approximation) were completed from past exams rather than lecture material, and may differ from the lectures in constants and conventions.
