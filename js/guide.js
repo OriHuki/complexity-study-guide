@@ -57,7 +57,7 @@
     // תבניות שמתאימות לשאלה, עם כפתור שמכניס את השלד לטיוטה שלה.
     forProblem(id) {
       const list = C.templates.filter((t) => t.probs.includes(id));
-      return list.length ? `<div class="tplrow"><span>תבנית לתשובה:</span> ${list.map((t) => `<span>${link(t)} <button type="button" class="link" data-draft="${t.id}" data-p="${id}">להכניס לטיוטה</button></span>`).join('')}</div>` : '';
+      return list.length ? `<div class="tplrow"><span>תבנית לתשובה:</span> ${list.map((t) => `<span>${link(t)} <button type="button" class="link" data-draft="${t.id}" data-p="${id}">להכניס לתשובה</button></span>`).join('')}</div>` : '';
     },
     forUnit: (u) => `<section class="box"><h2>תבניות הוכחה ליחידה</h2><ul class="plain">${C.templates.filter((t) => t.u.includes(u)).map((t) => `<li>${link(t)}</li>`).join('')}</ul></section>`,
     click(t) {
@@ -67,8 +67,8 @@
       else if (b.dataset.copy) copy(skeleton(C.tpl[b.dataset.copy])).then((ok) => { const m = document.getElementById('copied'); if (m) m.textContent = ok ? 'הועתק' : 'הדפדפן חסם את ההעתקה. אפשר לסמן את הטקסט ידנית.'; });
       else {
         const id = b.dataset.p, old = S.s.pnotes[id] || '', area = document.getElementById(`pn-${id}`);
-        S.s.pnotes[id] = area.value = `${old}${old.trim() ? '\n\n' : ''}${skeleton(C.tpl[b.dataset.draft])}`;
-        S.save(); area.rows = 16; area.focus(); area.scrollIntoView({ block: 'center' });
+        area.value = `${old}${old.trim() ? '\n\n' : ''}${skeleton(C.tpl[b.dataset.draft])}`;
+        area.dispatchEvent(new Event('input', { bubbles: true })); area.focus(); area.scrollIntoView({ block: 'center' });
       }
       return true;
     },

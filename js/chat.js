@@ -76,7 +76,7 @@
     const found = [...new Set([...search(question, 9), ...search(`${question} ${prev}`, 6)])];
     const ctx = topic();
     let left = BUDGET, out = '';
-    if (ctx) { out += `### הקשר: על המסך של הסטודנט פתוח עכשיו "${ctx.label}"\n${ctx.text.slice(0, 5000)}\n\n`; left -= out.length; }
+    if (ctx) { out += `### הקשר: על המסך של הסטודנט פתוח עכשיו "${ctx.label}"\n${ctx.text.slice(0, 7000)}\n\n`; left -= out.length; }
     for (const d of found) {
       const s = `### ${d.u ? C.unit[d.u].title : 'איך לגשת לשאלה'} / ${d.title}${d.inf ? ' [INFERRED]' : ''}\n${d.body}\n\n`;
       if (s.length > left) continue;
@@ -118,10 +118,10 @@
     return ask;
   }
   const wait = (ms) => new Promise((r) => { setTimeout(() => r(null), ms); });
-  async function viaHost(s, q, signal, onText) {
-    const msgs = turns(q);
-    msgs[msgs.length - 1].content = `${RULES}\n\n${msgs[msgs.length - 1].content}`;
-    const r = await s(msgs, { signal, cache: false, modelTier: 'default', onText: ({ text }) => onText(text) });
+  // deep: בדיקת הוכחה, שדורשת יותר חשיבה מתשובה בשיחה.
+  async function viaHost(s, system, msgs, signal, onText, deep) {
+    msgs[msgs.length - 1].content = `${system}\n\n${msgs[msgs.length - 1].content}`;
+    const r = await s(msgs, { signal, cache: false, modelTier: deep ? 'complex' : 'default', onText: ({ text }) => onText(text) });
     return { text: r.text, cut: r.truncated };
   }
 
@@ -155,12 +155,12 @@
     return sdk;
   }
   const client = async (key) => { const A = await loadSdk(); return new A({ apiKey: key, dangerouslyAllowBrowser: true }); };
-  async function viaKey(q, signal, onText) {
+  async function viaKey(system, messages, signal, onText, deep) {
     const { key, model } = api, c = await client(key);
     // כשמסנן בטיחות עוצר שאלה בטעות, השרת מנסה שוב במודל אחר. ב-Haiku האפשרות לא קיימת.
     const fallback = model.includes('haiku') ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' };
     let text = '';
-    const stream = c.beta.messages.stream({ model, max_tokens: 16000, system: RULES, output_config: { effort: 'medium' }, messages: turns(q), ...fallback }, { signal });
+    const stream = c.beta.messages.stream({ model, max_tokens: deep ? 32000 : 16000, system, output_config: { effort: deep ? 'high' : 'medium' }, messages, ...fallback }, { signal });
     stream.on('text', (d) => { text += d; onText(text); });
     const m = await stream.finalMessage();
     if (m.stop_reason === 'refusal') throw { code: 'refusal' };
@@ -185,8 +185,18 @@
     api: 'הבקשה ל-Claude נדחתה. כדאי לבדוק שיש יתרה בחשבון ה-API ושהמודל זמין למפתח.',
     network: 'לא הצלחתי להתחבר ל-Claude. כדאי לבדוק את החיבור לאינטרנט.',
     refusal: 'מסנן הבטיחות של Claude עצר את התשובה. אפשר לנסח את השאלה אחרת.',
+    no_source: 'אין כרגע חיבור ל-Claude. אפשר לרענן את הדף, או להכניס מפתח API דרך אורי המלך.',
     other: 'לא הצלחתי לקבל תשובה מ-Claude. אפשר לנסות שוב.',
   };
+  // שגיאה מ-claude.ai מגיעה עם code, ושגיאה מה-SDK עם status.
+  const errorText = (e) => ERR[keyError(e)] || ERR.other;
+  // בקשה אחת בלי היסטוריה, למסכים אחרים באתר.
+  async function askOnce(system, content, signal) {
+    const s = sample || await Promise.race([connect(), wait(20000)]), msgs = [{ role: 'user', content }], idle = () => {};
+    if (signal.aborted) throw { code: 'other' };
+    if (!s && !api) throw { code: 'no_source' };
+    return s ? viaHost(s, system, msgs, signal, idle, true) : viaKey(system, msgs, signal, idle, true);
+  }
   const localRefs = (q) => search(q, 4).map((d) => ({ href: d.href, title: d.title, body: d.body.split('\nפתרון:')[0].slice(0, 700), inf: !!d.inf }));
   function local(q, err) {
     const refs = localRefs(q);
@@ -202,11 +212,11 @@
     if (!s && !api) local(q);
     else if (!mine.signal.aborted) {
       try {
-        const r = await (s ? viaHost(s, q, mine.signal, onText) : viaKey(q, mine.signal, onText));
+        const r = await (s ? viaHost(s, RULES, turns(q), mine.signal, onText) : viaKey(RULES, turns(q), mine.signal, onText));
         push({ role: 'bot', text: r.text + (r.cut ? '\n\nהתשובה נקטעה. אפשר לבקש "תמשיך".' : '') });
       } catch (e) {
         if (mine.signal.aborted) { if (live) push({ role: 'bot', text: `${live}\n\n(נעצר)` }); }
-        else local(q, ERR[s ? e && e.code : keyError(e)] || ERR.other);
+        else local(q, errorText(e));
       }
     }
     ctl = null; live = null;
@@ -217,7 +227,7 @@
   /* ---------- הנושא שעל המסך ---------- */
   const about = {
     unit: (id) => { const u = C.unit[id]; return { id: `unit:${id}`, label: u.title, href: `#unit-${id}`, text: [...u.sections.map((s) => `${s.h}: ${s.b}`), ...u.key].join('\n') }; },
-    prob: (id) => { const p = C.prob[id]; return { id: `prob:${id}`, label: p.title, href: `#prob-${id}`, text: `${p.q}\nפתרון (לא לחשוף בלי בקשה מפורשת): ${p.sol}` }; },
+    prob: (id) => { const p = C.prob[id]; return { id: `prob:${id}`, label: p.title, href: `#prob-${id}`, text: `${p.q}\nפתרון (לא לחשוף בלי בקשה מפורשת): ${p.sol}${C.write.context(id)}` }; },
     tpl: (id) => { const t = C.tpl[id]; return { id: `tpl:${id}`, label: `תבנית: ${t.title}`, href: `#tpl-${id}`, text: tplText(t) }; },
     item: (id, asked) => {
       const it = C.items[id];
@@ -311,19 +321,21 @@
     const before = api; api = next; busy = true; msg = ''; refresh();
     try {
       await (await client(key)).models.retrieve(next.model);   // בדיקה בלי עלות
-      setKey(next); keybox = false; busy = false; refresh('chat-q');
+      setKey(next); keybox = false; busy = false; refresh('chat-q'); C.write.refresh();
     } catch (e) { api = before; busy = false; msg = ERR[keyError(e)] || ERR.other; refresh('key-in'); }
   }
   const narrow = () => window.matchMedia('(max-width:860px)').matches;
 
   C.chat = {
     open, close, forget() { setKey(null); refresh(); },
+    ask: askOnce, errorText, TEX, ready: () => hosted() || !!api,
     link: (kind, id, text) => `<button type="button" class="ask" data-about="${kind}:${id}">${text}</button>`,
     // נקרא אחרי כל ציור של המסך הראשי, כדי שהצ'אט יידע על מה מסתכלים עכשיו.
     sync(moved) { if (moved) pinned = null; const el = document.getElementById('ctx'), h = ctxLine(); if (el && el.innerHTML !== h) el.innerHTML = h; },
     click(t) {
       const a = t.closest('[data-about], a[href="#chat"]');
       if (a) { if (a.dataset.about) { const [k, id] = a.dataset.about.split(':'); pinned = about[k](id); off = ''; } keybox = false; open(); return true; }
+      if (t.closest('[data-openkey]')) { keybox = true; msg = ''; open(); refresh('key-in'); return true; }
       if (t.closest('#fab')) { open(); return true; }
       if (!root.contains(t)) return false;
       if (t.closest('a')) { if (narrow() && !t.closest('a[target]')) close(); return false; }
@@ -331,7 +343,7 @@
       if (b.dataset.starter) send(STARTERS[b.dataset.starter][1]);
       else if (b.dataset.ctxoff) { off = b.dataset.ctxoff; pinned = null; refresh('chat-q'); }
       else if (b.dataset.keybox) { keybox = b.dataset.keybox === '1'; msg = ''; refresh(keybox ? 'key-in' : 'chat-q'); }
-      else if (b.id === 'key-del') { setKey(null); msg = 'המפתח נמחק מהדפדפן.'; document.getElementById('key-in').value = ''; refresh('key-in'); }
+      else if (b.id === 'key-del') { setKey(null); C.write.refresh(); msg = 'המפתח נמחק מהדפדפן.'; document.getElementById('key-in').value = ''; refresh('key-in'); }
       else if (b.id === 'chat-stop') ctl.abort();
       else if (b.id === 'chat-clear') { S.s.chat = []; S.save(); refresh('chat-q'); }
       else if (b.id === 'chat-big') { big = !big; refresh('chat-big'); }

@@ -84,6 +84,17 @@ for (const f of Object.values(C.figs)) {
   if (f.at && !(C.unit[f.at[0]] || { sections: [] }).sections[f.at[1]]) bad(`fig ${f.id}: סעיף לא קיים`);
   (f.probs || []).forEach((p) => C.prob[p] || bad(`fig ${f.id}: שאלה ${p}`));
 }
+// זיהוי נוסחאות בטקסט שנכתב ביד בלי $.
+for (const [a, b] of [
+  ['נבנה מכונת טיורינג M הפועלת על קלט <w>:', 'נבנה מכונת טיורינג $M$ הפועלת על קלט $⟨w⟩$:'],
+  ['אם w ∈ L, אז V מקבל.', 'אם $w ∈ L$, אז $V$ מקבל.'],
+  ['1. נבדוק ש-x ≠ y', '1. נבדוק ש-$x ≠ y$'],
+  ['השפה ב-NP, לפי מוודא (verifier)', 'השפה ב-NP, לפי מוודא (verifier)'],
+  ['L = {⟨G,k⟩ | יש ב-G קליקה}', '$L = {⟨G,k⟩ |$ יש ב-$G$ קליקה}'],
+  ['קודקודים 0,1,…,n.', 'קודקודים $0,1,…,n$.'],
+  ['זמן O(n^2) (פולינומי)', 'זמן $O(n^2)$ (פולינומי)'],
+  ['כבר מסומן $x ∈ A$ ולכן M', 'כבר מסומן $x ∈ A$ ולכן M'],
+]) if (C.text.auto(a) !== b) bad(`זיהוי נוסחה: ${a} נהפך ל: ${C.text.auto(a)}`);
 const n = (o) => Object.values(o).flat().length;
 console.log(`יחידות ${C.units.length} | אמריקאיות ${n(C.mcq)} | נכון/לא נכון ${n(C.tf)} | כרטיסיות ${n(C.cards)} | שאלות פתוחות ${C.problems.length} | מבחנים ${C.exams.length} | תבניות ${C.templates.length} | הגדרות ${defs.length} | איורים ${Object.keys(C.figs).length}`);
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

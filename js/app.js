@@ -6,7 +6,7 @@
   const nav = [
     ['', [['home', 'בית'], ['chat', 'לשאול את אורי המלך']]],
     ['ללמוד', [['learn', 'סיכומים לפי נושא'], ['cards', 'כרטיסיות'], ['sheet', 'דף נוסחאות'], ['definitions', 'הגדרות לפי שבועות'], ['templates', 'תבניות הוכחה'], ['think', 'איך לגשת לשאלה'], ['lab', 'מעבדה']]],
-    ['לתרגל', [['quiz', 'אמריקאיות'], ['truefalse', 'נכון / לא נכון'], ['problems', 'שאלות עם רמזים'], ['exams', 'מבחני תרגול']]],
+    ['לתרגל', [['quiz', 'אמריקאיות'], ['truefalse', 'נכון / לא נכון'], ['problems', 'שאלות עם רמזים'], ['write', 'הוכחה בכתב עם ציון'], ['exams', 'מבחני תרגול']]],
     ['לעקוב', [['mistakes', 'יומן טעויות']]],
   ];
   const fmt = (ts) => new Date(ts).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
@@ -132,7 +132,7 @@
   function problems() {
     const list = C.problems.filter((p) => (!pf.u || p.u === pf.u) && (!pf.d || p.d === +pf.d) && (!pf.s || (pf.s === 'none' ? !S.s.probs[p.id] : S.s.probs[p.id] === pf.s)));
     const sel = (id, l, v, o) => `<select id="${id}" aria-label="${l}"><option value="">${l}</option>${o.map(([a, b]) => `<option value="${a}"${String(v) === String(a) ? ' selected' : ''}>${flat(b)}</option>`).join('')}</select>`;
-    const row = (p) => `<li><a href="#prob-${p.id}"><b>${inline(p.title)}</b><span>${inline(C.unit[p.u].title)}</span></a><span class="lv l${p.d}">${C.levels[p.d]}</span><span class="ps ${S.s.probs[p.id] || ''}">${PS[S.s.probs[p.id]] || ''}</span></li>`;
+    const row = (p) => `<li><a href="#prob-${p.id}"><b>${inline(p.title)}</b><span>${inline(C.unit[p.u].title)}</span></a><span class="lv l${p.d}">${C.levels[p.d]}</span><span class="ps ${S.s.probs[p.id] || ''}">${[PS[S.s.probs[p.id]], C.write.score(p.id) !== null && `ציון ${C.write.score(p.id)}`].filter(Boolean).join(' · ')}</span></li>`;
     return `<header class="top"><h1>שאלות עם רמזים</h1><p>${C.problems.length} שאלות הוכחה בסגנון המבחן. קודם מנסים, אחר כך רמז אחד בכל פעם, ורק בסוף הפתרון.</p><div class="filters">${sel('pf-u', 'כל הנושאים', pf.u, C.units.map((u) => [u.id, u.title]))}${sel('pf-d', 'כל הרמות', pf.d, Object.entries(C.levels))}${sel('pf-s', 'כל המצבים', pf.s, [['none', 'עוד לא ניסיתי'], ...Object.entries(PS)])}</div></header>
       ${list.length ? `<ul class="plist">${list.map(row).join('')}</ul>` : '<p class="empty">אין שאלות שמתאימות לסינון.</p>'}`;
   }
@@ -145,9 +145,9 @@
   }
   function problem(id) {
     const p = C.prob[id], i = C.problems.indexOf(p), nx = C.problems[i + 1], u = C.unit[p.u];
-    return `<article class="question"><p class="meta"><a href="#problems">כל השאלות</a> · <a href="#unit-${p.u}">${inline(u.title)}</a> · ${C.levels[p.d]} · בהשראת ${inline(p.src)} ${p.inf ? inf : ''}</p><h1>${inline(p.title)}</h1>${problemBody(p)}
+    return `<article class="question wide"><p class="meta"><a href="#problems">כל השאלות</a> · <a href="#unit-${p.u}">${inline(u.title)}</a> · ${C.levels[p.d]} · בהשראת ${inline(p.src)} ${p.inf ? inf : ''}</p><h1>${inline(p.title)}</h1>${problemBody(p)}
       ${C.guide.forProblem(id)}
-      <label for="pn-${id}" class="lbl">טיוטה</label><textarea id="pn-${id}" data-pnote="${id}" rows="5" placeholder="רעיון, גאדג׳ט, נקודות לבדיקה. נשמר אוטומטית.">${esc(S.s.pnotes[id] || '')}</textarea>
+      ${C.write.editor(id)}
       <div class="row"><span>איך הלך?</span><div class="seg" role="group">${Object.entries(PS).map(([k, l]) => `<button type="button" data-ps="${k}" data-p="${id}" aria-pressed="${S.s.probs[id] === k}">${l}</button>`).join('')}</div></div></article>
       <nav class="pn"><span></span>${nx ? `<a href="#prob-${nx.id}">הבאה: ${inline(nx.title)}</a>` : ''}</nav>`;
   }
@@ -198,7 +198,7 @@
     if (h.startsWith('unit-') && C.unit[h.slice(5)]) return ['learn', () => unit(h.slice(5))];
     if (h.startsWith('prob-') && C.prob[h.slice(5)]) return ['problems', () => problem(h.slice(5))];
     if (h.startsWith('tpl-') && C.tpl[h.slice(4)]) return ['templates', () => C.guide.template(h.slice(4))];
-    const v = { home, learn: () => unitList('סיכומים לפי נושא').replace('<h2>', '<h1>').replace('</h2>', '</h1>'), cards, sheet, templates: C.guide.templates, think: C.guide.think, definitions: C.defs.view, lab: C.lab.view, quiz: C.quiz.view, truefalse: C.quiz.view, review: C.quiz.view, problems, exams, mistakes };
+    const v = { home, learn: () => unitList('סיכומים לפי נושא').replace('<h2>', '<h1>').replace('</h2>', '</h1>'), cards, sheet, templates: C.guide.templates, think: C.guide.think, definitions: C.defs.view, lab: C.lab.view, quiz: C.quiz.view, truefalse: C.quiz.view, review: C.quiz.view, problems, write: C.write.view, exams, mistakes };
     return v[h] ? [h, v[h]] : ['home', home];
   }
   function render(focusId) {
@@ -238,7 +238,7 @@
     if (a) { preset = true; C.quiz.preset({ kind: a.dataset.preset, units: [a.dataset.u], d: 0 }); return; }
     const cd = t.closest('a[data-cards]');
     if (cd) { fc.u = cd.dataset.cards; fc.all = true; fc.list = null; return; }
-    if (main.contains(t) && (C.quiz.click(t) || C.lab.click(t) || C.guide.click(t))) return;
+    if (main.contains(t) && (C.quiz.click(t) || C.lab.click(t) || C.guide.click(t) || C.write.click(t))) return;
     const b = t.closest('button, a[data-exam]'); if (!b) return;
     const D = b.dataset;
     if (b.id === 'menu') { const on = document.body.classList.toggle('menu'); b.setAttribute('aria-expanded', on); return; }
@@ -260,14 +260,14 @@
   });
   document.addEventListener('input', (e) => {
     const t = e.target;
-    if (C.lab.input(t) || C.chat.input(t)) return;
+    if (C.lab.input(t) || C.chat.input(t) || C.write.input(t, e)) return;
     if (t.dataset.note) { S.s.notes[t.dataset.note] = t.value; S.save(); }
-    else if (t.dataset.pnote) { S.s.pnotes[t.dataset.pnote] = t.value; S.save(); }
     else if (t.id === 'df-q') C.defs.input(t);
     else if (t.id === 'sh-q') { sh.q = t.value; $('sheet').innerHTML = sheetCards(); }
   });
   document.addEventListener('change', (e) => {
     const t = e.target;
+    if (C.write.change(t)) return;
     if (t.id === 'exam-date') { if (/^\d{4}-\d\d-\d\d$/.test(t.value)) { S.s.examDate = t.value; S.save(); render(); } }
     else if (t.id === 'fc-unit') { fc.u = t.value; fc.list = null; render('fc-unit'); }
     else if (t.id === 'df-s' || t.id === 'df-k') C.defs.input(t);

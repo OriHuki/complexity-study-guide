@@ -15,6 +15,7 @@ An interactive Hebrew study guide for a university **complexity theory** final e
 | **19 proof templates** | Fill-in skeletons for full answers (membership, hardness, closure, separation, search, NL, RP…), each with a worked example and a pre-submission checklist. One click puts the skeleton in a problem's draft |
 | **How to approach a question** | Wording cues mapped to techniques, thinking methods, think-aloud walkthroughs, standard counterexamples and "what follows from what" |
 | **33 diagrams** | Inline SVG in the units, templates and solutions: gadgets, computation trees, recursion, class maps |
+| **Written proofs, graded 0–100** | Get a question (or paste your own), write a full proof with a math symbol toolbar and live right-to-left preview, and Claude scores each part (construction, correctness, complexity) and lists what to fix |
 | **3 practice exams** | 3 hours, 100 points, self-graded against the solutions |
 | **146 flashcards** | `Space` flips, `1`–`4` grades and schedules the next review |
 | **Cheat sheet** | Searchable and filterable by type and topic |
@@ -40,7 +41,9 @@ A static public site cannot keep a secret, so the repository contains no key. Th
 
 - **Inside claude.ai:** the page asks Claude through the platform (`window.claude`), using the viewer's own account and consent.
 - **Anywhere else, with your own key:** open the chat, choose "להכניס מפתח API", and paste a key from the [Claude Console](https://platform.claude.com/settings/keys). Usage is billed to that key, so a dedicated key with a spending limit is a good idea.
-- **Without a key:** the chat searches the site's content and shows the matching passages.
+- **Without a key:** the chat searches the site's content and shows the matching passages. Proofs can still be written and compared with the solution, but not graded.
+
+Proof grading uses the same connection. The grader gets the question, the site's reference solution and a rubric, and returns points per part; the page adds them up itself. The score is an estimate and can be wrong.
 
 How the key is handled: it stays in the browser (`sessionStorage`, or `localStorage` if you tick "remember"), is sent only to `api.anthropic.com`, is left out of the progress backup, and can be deleted from the same screen. A Content-Security-Policy limits the page's network requests to that host. As with any key kept in a browser, avoid shared computers.
 
@@ -60,6 +63,7 @@ js/core.js  storage, math/RTL text rendering, statistics
 js/figures.js  diagrams, generated as inline SVG
 js/guide.js templates and approach screens
 js/defs.js  definitions by week
+js/write.js proof editor, live preview and grading
 js/quiz.js  quiz engine
 js/lab.js   interactive demos
 js/chat.js  floating chatbot: content search, prompt, API key, answer rendering

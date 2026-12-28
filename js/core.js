@@ -5,7 +5,7 @@
   /* ---------- שמירה ---------- */
   const blank = () => ({
     v: 1, status: {}, notes: {}, cards: {}, q: {}, wrong: {}, probs: {}, pnotes: {},
-    days: {}, examDate: '', theme: 'light', exam: null, best: 0, chat: [],
+    days: {}, examDate: '', theme: 'light', exam: null, best: 0, chat: [], grades: {}, ownq: '',
   });
   let state = blank();
   let persistent = true;
@@ -171,7 +171,31 @@
   }
   // טקסט רגיל, בלי סימוני התחביר: להעתקה ולתיאור איורים.
   const plain = (s) => s.replace(/\*\*|[$\\]/g, '');
-  C.text = { esc, inline, rich, flat, plain };
+  // טקסט שנכתב ביד, בלי סימני $: כל רצף לא עברי שיש בו סימן מתמטי הופך לביטוי.
+  const MATHY = /[=≠≤≥<>∈∉⊆⊊⊂⇒⇔→↦∪∩∖∅∧∨⊕≡¬∀∃⟨⟩{}|^_+*·×/()α-ωΓ-Ω]|^[A-Za-z]$|^(?:[A-Za-z0-9]{1,2}|…)(?:\s?,\s?(?:[A-Za-z0-9]{1,2}|…))+$/;
+  const PAIRS = { ')': '(', '}': '{', '⟩': '⟨', ']': '[' };
+  function autoRun(run) {
+    let [, head, body, tail] = run.match(/^([\s\-–.,:;?!"'׳״]*)([^]*?)([\s\-–.,:;?!"'׳״]*)$/);
+    // סוגר שהזוג שלו נמצא מעבר לטקסט עברי נשאר מחוץ לביטוי.
+    for (let go = true; go && body;) {
+      const open = []; let stray = -1;
+      [...body].forEach((c, i) => { if ('({⟨['.includes(c)) open.push([c, i]); else if (PAIRS[c]) { if (open.length && open[open.length - 1][0] === PAIRS[c]) open.pop(); else stray = i; } });
+      const cut = (n) => { const m = body.slice(n).match(/^\s*/)[0].length; head += body.slice(0, n + m); body = body.slice(n + m); };
+      go = false;
+      if (open.length && open[0][1] === 0) { cut(1); go = true; }
+      else if (open.length && open[open.length - 1][1] === body.length - 1) { const b = body.slice(0, -1).trimEnd(); tail = body.slice(b.length) + tail; body = b; go = true; }
+      else if (stray === body.length - 1 && stray >= 0) { const b = body.slice(0, -1).trimEnd(); tail = body.slice(b.length) + tail; body = b; go = true; }
+    }
+    const words = body.replace(/^\(|\)$/g, '');
+    if (!body || /^[A-Za-z][A-Za-z'-]+( [A-Za-z][A-Za-z'-]*)*$/.test(words) || !MATHY.test(body)) return run;
+    return `${head}$${body}$${tail}`;
+  }
+  const auto = (s) => s.split('\n').map((l) => {
+    if (l.includes('$')) return l;
+    const [, mark, rest] = l.match(/^(\s*(?:\d+\.|-)\s+)?(.*)$/);
+    return (mark || '') + rest.replace(/(^|[^A-Za-z0-9)}])<([^\s<>=א-ת][^<>=א-ת]*)>/g, '$1⟨$2⟩').split('**').map((x) => x.replace(/[^א-ת]+/g, autoRun)).join('**');
+  }).join('\n');
+  C.text = { esc, inline, rich, flat, plain, auto };
 
   /* ---------- אינדקס פריטים ---------- */
   C.unit = Object.fromEntries(C.units.map((u) => [u.id, u]));
