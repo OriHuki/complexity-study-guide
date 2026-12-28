@@ -1,11 +1,12 @@
 // העמוד "הגדרות לפי שבועות".
 (function () {
   const C = window.CSG, { inline, rich, esc, flat } = C.text;
-  const src = { h: 'הרצאה', t: 'תרגול', m: 'מטלה' }, kinds = { c: 'מושגים', l: 'שפות ובעיות' };
+  const src = { h: 'הרצאה', r: 'שיעור חזרה', t: 'תרגול', m: 'מטלה' }, kinds = { c: 'מושגים', l: 'שפות ובעיות' };
   const f = { q: '', s: '', k: '' };
   const key = (s) => s.replace(/[$*\\{}_^]/g, '').toLowerCase();
   const names = (s) => s.split(' ').map((x) => `${src[x[0]]} ${x.slice(1)}`).join(' · ');
-  const hit = (d) => (!f.k || d[1] === f.k) && (!f.s || d[0].split(' ').some((x) => x[0] === f.s)) && (!f.q.trim() || key(`${d[3]} ${d[4]} ${d[5] || ''}`).includes(key(f.q.trim())));
+  const from = (x) => (x[0] === 'r' ? 'h' : x[0]);
+  const hit = (d) => (!f.k || d[1] === f.k) && (!f.s || d[0].split(' ').some((x) => from(x) === f.s)) && (!f.q.trim() || key(`${d[3]} ${d[4]} ${d[5] || ''}`).includes(key(f.q.trim())));
 
   const item = ([s, , u, t, b, note]) => `<div class="def"><dt>${inline(t)}<small>${names(s)} · <a href="#unit-${u}">יחידה ${u.slice(1)}</a></small></dt><dd>${rich(b)}${note ? `<p class="dnote">${inline(note)}</p>` : ''}</dd></div>`;
   function list() {
@@ -25,7 +26,7 @@
 
   C.defs = {
     names,
-    view: () => `<header class="top"><h1>הגדרות לפי שבועות</h1><p>${count} הגדרות מההרצאות, מהתרגולים ומהמטלות, עד שבוע ${C.weeks.length}. כל הגדרה מופיעה פעם אחת, בשבוע שבו היא הופיעה לראשונה. תרגול ומטלה שייכים לשבוע של ההרצאה עם אותו מספר.</p>
+    view: () => `<header class="top"><h1>הגדרות לפי שבועות</h1><p>${count} הגדרות מההרצאות, מהתרגולים ומהמטלות, עד שבוע ${C.weeks.length}. כל הגדרה מופיעה פעם אחת, בשבוע שבו היא הופיעה לראשונה. תרגול ומטלה משויכים לשבוע של ההרצאה שהם עוסקים בה. בשבוע 9 היה שיעור חזרה, ולכן הרצאה 9 היא בשבוע 10.</p>
       <div class="filters"><input type="search" id="df-q" value="${esc(f.q)}" placeholder="${flat('חיפוש: מוודא, NP-hard, קליקה')}" aria-label="חיפוש הגדרה">
       <select id="df-s" aria-label="מקור">${options('כל המקורות', { h: 'הרצאות', t: 'תרגולים', m: 'מטלות' }, f.s)}</select>
       <select id="df-k" aria-label="סוג">${options('מושגים ושפות', kinds, f.k)}</select></div></header><div id="defs">${list()}</div>`,

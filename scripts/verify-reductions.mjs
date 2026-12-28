@@ -35,6 +35,9 @@ const maxSat = (f, n) => Math.max(...range(1 << n).map((a) => sat(f, a)));
 const count = (f, n) => range(1 << n).filter((a) => sat(f, a) === f.length).length;
 const subsetSum = (A, t) => subsets(A.length, (m) => A.reduce((s, x, i) => s + (has(m, i) ? x : 0), 0) === t);
 
+const memo = new Map();
+const binom = (a, b) => { if (b < 0 || b > a) return 0n; const id = a * 4096 + b; if (!memo.has(id)) memo.set(id, b === 0 || b === a ? 1n : binom(a - 1, b - 1) * BigInt(a) / BigInt(b)); return memo.get(id); };
+
 const tests = {
   'IS ↔ VC (n-k)': () => { const g = graph(6), k = int(0, 6); return [IS(g, k), VC(g, 6 - k)]; },
   'IS → IS בגודל זוגי': () => { const g = graph(5), k = int(1, 4), h = G(10); edges(g).forEach(([u, v]) => { for (const i of [0, 1]) for (const j of [0, 1]) add(h, 2 * u + i, 2 * v + j); }); return [IS(g, k), IS(h, 2 * k)]; },
@@ -58,6 +61,20 @@ const tests = {
   'VC → VC בדרגה לפחות d (d=3)': () => { const d = 3, n = 5, g = graph(n), k = int(0, 4), h = grow(g, 2 * d); for (let i = 0; i < d; i++) { for (let j = 0; j < d; j++) add(h, n + i, n + d + j); for (let v = 0; v < n; v++) add(h, n + i, v); } if (h.a.some((r) => r.filter(Boolean).length < d)) throw Error('דרגה נמוכה מדי'); return [VC(g, k), VC(h, k + d)]; },
   'PATH → DFA לא שקולים': () => { const n = 5, g = dig(n), D1 = { start: 0, acc: (q) => q === n - 1, go: (q, c) => (q < n && g.a[q][c] ? c : n) }, D2 = { start: 0, acc: () => false, go: () => 0 }; const seen = new Set(), q = [[D1.start, D2.start]]; let differ = false; while (q.length) { const [x, y] = q.pop(); if (seen.has(`${x},${y}`)) continue; seen.add(`${x},${y}`); if (D1.acc(x) !== D2.acc(y)) differ = true; range(n).forEach((c) => q.push([D1.go(x, c), D2.go(y, c)])); } return [dist(g, 0, n - 1) < Infinity, differ]; },
   'זיווג מושלם ↔ דטרמיננטה סימבולית': () => { const n = 4, P = 2147483629n, b = range(n).map(() => range(n).map(() => rnd() < 0.4)); const X = b.map((r) => r.map((e) => (e ? BigInt(int(1, 1e9)) : 0n))); let pm = false, det = 0n; for (const p of perms(range(n))) { let inv = 0; p.forEach((x, i) => range(i).forEach((j) => { if (p[j] > x) inv++; })); if (p.every((c, r) => b[r][c])) pm = true; det += (inv % 2 ? -1n : 1n) * p.reduce((m, c, r) => m * X[r][c], 1n); } return [pm, det % P !== 0n]; },
+  // סופר את כל הקליקות בגודל k' בגרף העננים, כולל קליקות שלוקחות רק חלק מענן. אם יש קליקה, מחפש ניחוש שנותן בדיוק אחת.
+  'CLIQUE → UNIQUE-CLIQUE (עננים)': () => {
+    const n = 4, g = graph(n), k = int(2, 4), cl = range(1 << n).filter((m) => m && clique(g, m)), sum = (m, a) => range(n).reduce((x, i) => x + (has(m, i) ? a[i] : 0), 0);
+    let w, top; const max = Math.max(...cl.map(bits));
+    do { w = range(n).map(() => int(1, 2 * n)); const s = cl.filter((m) => bits(m) === max).map((m) => sum(m, w)).sort((a, b) => b - a); top = s[0] !== s[1]; } while (!top);
+    let one = false, any = false;
+    for (let q = k; q <= n; q++) for (let r = 1; r <= 2 * n * q; r++) {
+      const cloud = w.map((x) => 2 * n * q + x), K = 2 * n * q * q + r;
+      let c = 0n; for (const m of cl) for (let t = m; t; t = (t - 1) & m) c += (bits(m ^ t) % 2 ? -1n : 1n) * binom(sum(t, cloud), K);
+      if (c > 0n) any = true; if (c === 1n) one = true;
+    }
+    if (any !== one) throw Error('יש קליקות אבל אף ניחוש לא נותן קליקה יחידה');
+    return [CLIQUE(g, k), one];
+  },
 };
 
 let fail = 0;

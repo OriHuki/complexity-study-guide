@@ -65,6 +65,8 @@ K.signals.forEach(([a, b, id]) => { text('think signals', a); text('think signal
 K.methods.forEach(([h, b, f]) => { text(`think ${h}`, h); text(`think ${h}`, b); if (f && !C.figs[f]) bad(`think: איור ${f}`); });
 K.aloud.forEach((a) => { text(`think ${a.title}`, a.title); a.steps.forEach((s) => text(`think ${a.title}`, s)); if (a.prob && !C.prob[a.prob]) bad(`think: שאלה ${a.prob}`); });
 ['first', 'collapses', 'counter', 'twins', 'phrases'].forEach((k) => K[k].flat().filter((s) => s !== true).forEach((s) => text(`think ${k}`, s)));
+// השבוע של כל מקור: בשבוע 9 היה שיעור חזרה (r), ומטלה 8 עוסקת בהרצאה 9.
+const weekOf = (x) => { const n = +x.slice(1); return x[0] === 'r' ? 9 : x[0] === 'm' ? (n < 8 ? n : n + 2) : n < 9 ? n : n + 1; };
 const defs = C.weeks.flatMap((w) => w.items);
 C.weeks.forEach((w, i) => {
   if (w.n !== i + 1 || !/^\d+\.\d+$/.test(w.date)) bad(`שבוע ${w.n}: מספר או תאריך`);
@@ -74,7 +76,7 @@ C.weeks.forEach((w, i) => {
     text(at, t); text(at, b); if (note !== undefined) text(at, note);
     if (!'cl'.includes(k) || !C.unit[u]) bad(`${at}: סוג או יחידה`);
     // ההגדרה שייכת לשבוע הראשון שבו היא הופיעה.
-    if (!/^[htm]\d+( [htm]\d+)*$/.test(s) || Math.min(...s.split(' ').map((x) => +x.slice(1))) !== w.n) bad(`${at}: מקור ${s}`);
+    if (!/^([htm]\d+|r[\d.]+)( ([htm]\d+|r[\d.]+))*$/.test(s) || Math.min(...s.split(' ').map(weekOf)) !== w.n) bad(`${at}: מקור ${s}`);
     if (defs.filter((d) => d[3] === t).length > 1) bad(`${at}: כפול`);
   }
 });
