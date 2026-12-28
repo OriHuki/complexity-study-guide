@@ -18,6 +18,7 @@ An interactive Hebrew study guide for a university **complexity theory** final e
 | **3 practice exams** | 3 hours, 100 points, self-graded against the solutions |
 | **146 flashcards** | `Space` flips, `1`–`4` grades and schedules the next review |
 | **Cheat sheet** | Searchable and filterable by type and topic |
+| **Definitions by week** | 165 definitions from the lectures, recitations and assignments, grouped by course week, with search and filters by source and type |
 | **Mistake log** | Wrong answers are collected automatically and leave the queue after two correct answers in a row |
 | **Study chatbot** (אורי המלך) | A floating button on every screen. Knows which topic or question is open, explains, gives hints, and quizzes you, grounded in the site's own content |
 | **Lab** | Live 3SAT → CLIQUE reduction, Savitch recursion stack, and an exact probability-amplification calculator |
@@ -54,10 +55,11 @@ A study guide with a wrong reduction is worse than none. `scripts/verify-reducti
 ```
 index.html
 css/style.css
-data/       content only: units, cards, questions, problems, templates, exams, exam date
+data/       content only: units, cards, questions, problems, templates, definitions, exams, exam date
 js/core.js  storage, math/RTL text rendering, statistics
 js/figures.js  diagrams, generated as inline SVG
 js/guide.js templates and approach screens
+js/defs.js  definitions by week
 js/quiz.js  quiz engine
 js/lab.js   interactive demos
 js/chat.js  floating chatbot: content search, prompt, API key, answer rendering

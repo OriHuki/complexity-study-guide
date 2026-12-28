@@ -31,6 +31,7 @@
     C.sheet.forEach(([u, , h, b, inf]) => add(u, '#sheet', h, b, 1.1, inf || C.unit[u].inf));
     C.problems.forEach((p) => add(p.u, `#prob-${p.id}`, p.title, `${p.q}\nפתרון: ${p.sol}`, 1, p.inf));
     C.templates.forEach((t) => add(t.u[0], `#tpl-${t.id}`, `תבנית הוכחה: ${t.title}`, tplText(t), 1.8, t.inf));
+    C.weeks.forEach((w) => w.items.forEach(([s, , u, t, b, note]) => add(u, '#definitions', `הגדרה: ${t}`, `${b}${note ? `\n${note}` : ''}\nהופיע ב: ${C.defs.names(s)}`, 1.3)));
     const K = C.think, rows = (list) => list.map((r) => r.filter((x) => typeof x === 'string').join(' | ')).join('\n');
     K.methods.forEach(([h, b]) => add('', '#think', h, b, 1.1));
     [['איך מתחילים שאלה', K.first], ['מה מסיקים מהנחה, קריסה של מחלקות', K.collapses], ['דוגמאות נגדיות', K.counter], ['בעיות דומות במחלקות שונות', K.twins], ['ניסוח מלא של תשובה', K.phrases]].forEach(([h, l]) => add('', '#think', h, rows(l), 1.1));

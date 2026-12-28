@@ -23,6 +23,8 @@ const text = (where, s) => {
   const outside = html.replace(/<bdi[^>]*>.*?<\/bdi>/g, '\u0002').replace(/<\/(p|li)>/g, '\n').replace(/<[^>]+>/g, '').replace(/&\w+;/g, '');
   if (/[A-Za-z≤≥∈⊆⊊]/.test(outside)) bad(`${where}: טקסט לועזי בלי כיוון: ${outside.match(/.{0,20}[A-Za-z≤≥∈⊆⊊].{0,20}/)[0]}`);
   if (/\u0002 ?\u0002/.test(outside)) bad(`${where}: שני ביטויים צמודים: ${s.slice(0, 70)}`);
+  // פונקציה או אינדקס מחוץ ל-$…$ מתהפכים בתוך שורה עברית.
+  if (/[A-Za-z][_(]/.test(s.replace(/\$[^$]*\$/g, ''))) bad(`${where}: סימון מחוץ לביטוי: ${s.replace(/\$[^$]*\$/g, '').match(/.{0,20}[A-Za-z][_(].{0,10}/)[0]}`);
   if (/\$|\\/.test(html)) bad(`${where}: סימון שלא רונדר`);
 };
 const seen = new Set();
@@ -63,6 +65,19 @@ K.signals.forEach(([a, b, id]) => { text('think signals', a); text('think signal
 K.methods.forEach(([h, b, f]) => { text(`think ${h}`, h); text(`think ${h}`, b); if (f && !C.figs[f]) bad(`think: איור ${f}`); });
 K.aloud.forEach((a) => { text(`think ${a.title}`, a.title); a.steps.forEach((s) => text(`think ${a.title}`, s)); if (a.prob && !C.prob[a.prob]) bad(`think: שאלה ${a.prob}`); });
 ['first', 'collapses', 'counter', 'twins', 'phrases'].forEach((k) => K[k].flat().filter((s) => s !== true).forEach((s) => text(`think ${k}`, s)));
+const defs = C.weeks.flatMap((w) => w.items);
+C.weeks.forEach((w, i) => {
+  if (w.n !== i + 1 || !/^\d+\.\d+$/.test(w.date)) bad(`שבוע ${w.n}: מספר או תאריך`);
+  text(`שבוע ${w.n}`, w.title);
+  for (const [s, k, u, t, b, note] of w.items) {
+    const at = `הגדרה ${w.n}/${t}`;
+    text(at, t); text(at, b); if (note !== undefined) text(at, note);
+    if (!'cl'.includes(k) || !C.unit[u]) bad(`${at}: סוג או יחידה`);
+    // ההגדרה שייכת לשבוע הראשון שבו היא הופיעה.
+    if (!/^[htm]\d+( [htm]\d+)*$/.test(s) || Math.min(...s.split(' ').map((x) => +x.slice(1))) !== w.n) bad(`${at}: מקור ${s}`);
+    if (defs.filter((d) => d[3] === t).length > 1) bad(`${at}: כפול`);
+  }
+});
 for (const f of Object.values(C.figs)) {
   text(`fig ${f.id}`, f.title); text(`fig ${f.id}`, f.cap);
   if (/NaN|undefined/.test(f.svg)) bad(`fig ${f.id}: ערך חסר ב-SVG`);
@@ -70,6 +85,6 @@ for (const f of Object.values(C.figs)) {
   (f.probs || []).forEach((p) => C.prob[p] || bad(`fig ${f.id}: שאלה ${p}`));
 }
 const n = (o) => Object.values(o).flat().length;
-console.log(`יחידות ${C.units.length} | אמריקאיות ${n(C.mcq)} | נכון/לא נכון ${n(C.tf)} | כרטיסיות ${n(C.cards)} | שאלות פתוחות ${C.problems.length} | מבחנים ${C.exams.length} | תבניות ${C.templates.length} | איורים ${Object.keys(C.figs).length}`);
+console.log(`יחידות ${C.units.length} | אמריקאיות ${n(C.mcq)} | נכון/לא נכון ${n(C.tf)} | כרטיסיות ${n(C.cards)} | שאלות פתוחות ${C.problems.length} | מבחנים ${C.exams.length} | תבניות ${C.templates.length} | הגדרות ${defs.length} | איורים ${Object.keys(C.figs).length}`);
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log('התוכן תקין');

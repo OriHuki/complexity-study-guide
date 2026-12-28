@@ -5,7 +5,7 @@
   const main = $('main');
   const nav = [
     ['', [['home', 'בית'], ['chat', 'לשאול את אורי המלך']]],
-    ['ללמוד', [['learn', 'סיכומים לפי נושא'], ['cards', 'כרטיסיות'], ['sheet', 'דף נוסחאות'], ['templates', 'תבניות הוכחה'], ['think', 'איך לגשת לשאלה'], ['lab', 'מעבדה']]],
+    ['ללמוד', [['learn', 'סיכומים לפי נושא'], ['cards', 'כרטיסיות'], ['sheet', 'דף נוסחאות'], ['definitions', 'הגדרות לפי שבועות'], ['templates', 'תבניות הוכחה'], ['think', 'איך לגשת לשאלה'], ['lab', 'מעבדה']]],
     ['לתרגל', [['quiz', 'אמריקאיות'], ['truefalse', 'נכון / לא נכון'], ['problems', 'שאלות עם רמזים'], ['exams', 'מבחני תרגול']]],
     ['לעקוב', [['mistakes', 'יומן טעויות']]],
   ];
@@ -198,7 +198,7 @@
     if (h.startsWith('unit-') && C.unit[h.slice(5)]) return ['learn', () => unit(h.slice(5))];
     if (h.startsWith('prob-') && C.prob[h.slice(5)]) return ['problems', () => problem(h.slice(5))];
     if (h.startsWith('tpl-') && C.tpl[h.slice(4)]) return ['templates', () => C.guide.template(h.slice(4))];
-    const v = { home, learn: () => unitList('סיכומים לפי נושא').replace('<h2>', '<h1>').replace('</h2>', '</h1>'), cards, sheet, templates: C.guide.templates, think: C.guide.think, lab: C.lab.view, quiz: C.quiz.view, truefalse: C.quiz.view, review: C.quiz.view, problems, exams, mistakes };
+    const v = { home, learn: () => unitList('סיכומים לפי נושא').replace('<h2>', '<h1>').replace('</h2>', '</h1>'), cards, sheet, templates: C.guide.templates, think: C.guide.think, definitions: C.defs.view, lab: C.lab.view, quiz: C.quiz.view, truefalse: C.quiz.view, review: C.quiz.view, problems, exams, mistakes };
     return v[h] ? [h, v[h]] : ['home', home];
   }
   function render(focusId) {
@@ -263,12 +263,14 @@
     if (C.lab.input(t) || C.chat.input(t)) return;
     if (t.dataset.note) { S.s.notes[t.dataset.note] = t.value; S.save(); }
     else if (t.dataset.pnote) { S.s.pnotes[t.dataset.pnote] = t.value; S.save(); }
+    else if (t.id === 'df-q') C.defs.input(t);
     else if (t.id === 'sh-q') { sh.q = t.value; $('sheet').innerHTML = sheetCards(); }
   });
   document.addEventListener('change', (e) => {
     const t = e.target;
     if (t.id === 'exam-date') { if (/^\d{4}-\d\d-\d\d$/.test(t.value)) { S.s.examDate = t.value; S.save(); render(); } }
     else if (t.id === 'fc-unit') { fc.u = t.value; fc.list = null; render('fc-unit'); }
+    else if (t.id === 'df-s' || t.id === 'df-k') C.defs.input(t);
     else if (t.id === 'sh-t' || t.id === 'sh-u') { sh[t.id.slice(3)] = t.value; $('sheet').innerHTML = sheetCards(); }
     else if (/^pf-/.test(t.id)) { pf[t.id.slice(3)] = t.value; render(t.id); }
     else if (t.id === 'mf-u') { mf.u = t.value; render('mf-u'); }
