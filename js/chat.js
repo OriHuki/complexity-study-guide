@@ -17,6 +17,7 @@
   const forms = (w) => (/^[והבלמכש][א-ת]{3,}$/.test(w) ? [w, w.slice(1)] : [w]);
   const terms = (s) => [...new Set(words(s).filter((w) => !STOP.has(w) && w.length > 1 || /^[pl]$/.test(w)).flatMap(forms))];
   let docs = null, df = null;
+  const tplText = (t) => `${t.when}\nשלד:\n${t.fill.replace(/\[\[/g, '[').replace(/\]\]/g, ']')}\nדוגמה, ${t.ex.title}:\n${t.ex.b}\nבדיקה: ${t.check.join(' ')}`;
   function index() {
     docs = [];
     const add = (u, href, title, body, boost, inf) => docs.push({ u, href, title, body, boost, inf });
@@ -29,6 +30,10 @@
     C.flash.forEach((f) => add(f.u, `#unit-${f.u}`, f.front, f.back, 1, f.inf));
     C.sheet.forEach(([u, , h, b, inf]) => add(u, '#sheet', h, b, 1.1, inf || C.unit[u].inf));
     C.problems.forEach((p) => add(p.u, `#prob-${p.id}`, p.title, `${p.q}\nפתרון: ${p.sol}`, 1, p.inf));
+    C.templates.forEach((t) => add(t.u[0], `#tpl-${t.id}`, `תבנית הוכחה: ${t.title}`, tplText(t), 1.8, t.inf));
+    const K = C.think, rows = (list) => list.map((r) => r.filter((x) => typeof x === 'string').join(' | ')).join('\n');
+    K.methods.forEach(([h, b]) => add('', '#think', h, b, 1.1));
+    [['איך מתחילים שאלה', K.first], ['מה מסיקים מהנחה, קריסה של מחלקות', K.collapses], ['דוגמאות נגדיות', K.counter], ['בעיות דומות במחלקות שונות', K.twins], ['ניסוח מלא של תשובה', K.phrases]].forEach(([h, l]) => add('', '#think', h, rows(l), 1.1));
     df = new Map();
     docs.forEach((d) => {
       d.t = new Set(words(d.title).flatMap(forms));
@@ -72,7 +77,7 @@
     let left = BUDGET, out = '';
     if (ctx) { out += `### הקשר: על המסך של הסטודנט פתוח עכשיו "${ctx.label}"\n${ctx.text.slice(0, 5000)}\n\n`; left -= out.length; }
     for (const d of found) {
-      const s = `### ${C.unit[d.u].title} / ${d.title}${d.inf ? ' [INFERRED]' : ''}\n${d.body}\n\n`;
+      const s = `### ${d.u ? C.unit[d.u].title : 'איך לגשת לשאלה'} / ${d.title}${d.inf ? ' [INFERRED]' : ''}\n${d.body}\n\n`;
       if (s.length > left) continue;
       out += s; left -= s.length;
     }
@@ -212,6 +217,7 @@
   const about = {
     unit: (id) => { const u = C.unit[id]; return { id: `unit:${id}`, label: u.title, href: `#unit-${id}`, text: [...u.sections.map((s) => `${s.h}: ${s.b}`), ...u.key].join('\n') }; },
     prob: (id) => { const p = C.prob[id]; return { id: `prob:${id}`, label: p.title, href: `#prob-${id}`, text: `${p.q}\nפתרון (לא לחשוף בלי בקשה מפורשת): ${p.sol}` }; },
+    tpl: (id) => { const t = C.tpl[id]; return { id: `tpl:${id}`, label: `תבנית: ${t.title}`, href: `#tpl-${id}`, text: tplText(t) }; },
     item: (id, asked) => {
       const it = C.items[id];
       const text = it.kind === 'tf' ? `טענה: ${it.q}\n${it.truth ? 'נכון' : 'לא נכון'}. ${it.why}` : `שאלה: ${it.q}\n${it.opts.map((o) => `${o[2] ? 'תשובה נכונה' : 'מסיח שגוי'}: ${o[0]} (${o[1]})`).join('\n')}`;

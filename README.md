@@ -12,6 +12,9 @@ An interactive Hebrew study guide for a university **complexity theory** final e
 | **184 multiple-choice questions** | Every distractor has its own explanation of why it is wrong |
 | **124 true/false claims** | With a short justification, in the format of the exam's first question |
 | **60 proof problems** | Filtered by topic and difficulty; hints open one at a time, then the full solution |
+| **19 proof templates** | Fill-in skeletons for full answers (membership, hardness, closure, separation, search, NL, RP…), each with a worked example and a pre-submission checklist. One click puts the skeleton in a problem's draft |
+| **How to approach a question** | Wording cues mapped to techniques, thinking methods, think-aloud walkthroughs, standard counterexamples and "what follows from what" |
+| **33 diagrams** | Inline SVG in the units, templates and solutions: gadgets, computation trees, recursion, class maps |
 | **3 practice exams** | 3 hours, 100 points, self-graded against the solutions |
 | **146 flashcards** | `Space` flips, `1`–`4` grades and schedules the next review |
 | **Cheat sheet** | Searchable and filterable by type and topic |
@@ -51,8 +54,10 @@ A study guide with a wrong reduction is worse than none. `scripts/verify-reducti
 ```
 index.html
 css/style.css
-data/       content only: units, cards, questions, problems, exams, exam date
+data/       content only: units, cards, questions, problems, templates, exams, exam date
 js/core.js  storage, math/RTL text rendering, statistics
+js/figures.js  diagrams, generated as inline SVG
+js/guide.js templates and approach screens
 js/quiz.js  quiz engine
 js/lab.js   interactive demos
 js/chat.js  floating chatbot: content search, prompt, API key, answer rendering

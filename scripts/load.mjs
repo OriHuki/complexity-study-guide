@@ -6,7 +6,7 @@ export const scripts = [...readFileSync(new URL('index.html', root), 'utf8').mat
 export function load() {
   const window = {};
   const ctx = vm.createContext({ window, get CSG() { return window.CSG; }, localStorage: { getItem: () => null, setItem() {} } });
-  for (const f of scripts.filter((s) => s.startsWith('data/') || s === 'js/core.js' || s === 'js/lab.js'))
+  for (const f of scripts.filter((s) => s.startsWith('data/') || s === 'js/core.js' || s === 'js/figures.js' || s === 'js/lab.js'))
     vm.runInContext(readFileSync(new URL(f, root), 'utf8'), ctx, { filename: f });
   return window.CSG;
 }

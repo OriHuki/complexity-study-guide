@@ -5,7 +5,7 @@
   const main = $('main');
   const nav = [
     ['', [['home', 'בית'], ['chat', 'לשאול את אורי המלך']]],
-    ['ללמוד', [['learn', 'סיכומים לפי נושא'], ['cards', 'כרטיסיות'], ['sheet', 'דף נוסחאות'], ['lab', 'מעבדה']]],
+    ['ללמוד', [['learn', 'סיכומים לפי נושא'], ['cards', 'כרטיסיות'], ['sheet', 'דף נוסחאות'], ['templates', 'תבניות הוכחה'], ['think', 'איך לגשת לשאלה'], ['lab', 'מעבדה']]],
     ['לתרגל', [['quiz', 'אמריקאיות'], ['truefalse', 'נכון / לא נכון'], ['problems', 'שאלות עם רמזים'], ['exams', 'מבחני תרגול']]],
     ['לעקוב', [['mistakes', 'יומן טעויות']]],
   ];
@@ -75,10 +75,11 @@
     return `<header class="top"><p class="meta"><a href="#learn">כל הנושאים</a> · יחידה ${i + 1} · ${inline(u.src)}</p><h1>${inline(u.title)}</h1><p dir="ltr" class="en">${esc(u.en)}</p>
       <div class="go">${statusBtn(id)}<small>${inline(u.weightNote)}</small></div></header>
       ${u.inf ? `<p class="notice">${inf} היחידה הושלמה ממבחני עבר ופתרונותיהם, כי הנושא עוד לא הופיע בהרצאות. ההגדרות בהרצאה עשויות להשתמש בקבועים אחרים.</p>` : u.inferred ? `<p class="notice">${inf} היחידה מבוססת על ההרצאה. רק סעיפים ושאלות עם הסימון הזה הושלמו ממבחני עבר, כי עוד לא נלמדו.</p>` : ''}
-      <div class="cols"><article class="prose">${u.sections.map((s) => `<h2>${inline(s.h)}${s.inf ? ` ${inf}` : ''}</h2>${rich(s.b)}`).join('')}</article>
+      <div class="cols"><article class="prose">${u.sections.map((s, k) => `<h2>${inline(s.h)}${s.inf ? ` ${inf}` : ''}</h2>${rich(s.b)}${C.figsAt(id, k)}`).join('')}</article>
       <aside><section class="box key"><h2>לזכור</h2><ul>${u.key.map((k) => `<li>${inline(k)}</li>`).join('')}</ul></section>
       <section class="box trap"><h2>מלכודות במבחן</h2><ul>${u.traps.map((k) => `<li>${inline(k)}</li>`).join('')}</ul></section>
       <section class="box"><h2>לתרגל את היחידה</h2><ul class="plain"><li><a href="#quiz" data-preset="mcq" data-u="${id}">${C.mcq[id].length} שאלות אמריקאיות</a></li><li><a href="#truefalse" data-preset="tf" data-u="${id}">${C.tf[id].length} סעיפי נכון / לא נכון</a></li><li><a href="#cards" data-cards="${id}">${C.cards[id].length} כרטיסיות</a></li>${pr.map((p) => `<li><a href="#prob-${p.id}">${inline(p.title)}</a> <small>${C.levels[p.d]}</small></li>`).join('')}</ul>${st.seen ? `<p class="hint">עד עכשיו: ${st.acc}% הצלחה.</p>` : ''}<p class="asklink">${C.chat.link('unit', id, 'לשאול את אורי המלך על היחידה')}</p></section>
+      ${C.guide.forUnit(id)}
       <section class="box"><h2><label for="note-${id}">ההערות שלי</label></h2><textarea id="note-${id}" data-note="${id}" rows="6" placeholder="נשמר אוטומטית">${esc(S.s.notes[id] || '')}</textarea></section></aside></div>
       <nav class="pn">${prev ? `<a href="#unit-${prev.id}">הקודמת: ${inline(prev.title)}</a>` : '<span></span>'}${next ? `<a href="#unit-${next.id}">הבאה: ${inline(next.title)}</a>` : ''}</nav>`;
   }
@@ -140,11 +141,12 @@
     return `<div class="stem">${rich(p.q)}</div>
       ${inExam ? '' : p.hints.slice(0, o.h).map((h, i) => `<div class="hintbox"><b>רמז ${i + 1}</b> ${inline(h)}</div>`).join('')}
       <div class="go">${!inExam && o.h < p.hints.length ? `<button type="button" data-hint="${p.id}">רמז ${o.h + 1} מתוך ${p.hints.length}</button>` : ''}<button type="button" data-sol="${p.id}">${o.sol ? 'הסתרת הפתרון' : 'הצגת הפתרון'}</button>${inExam ? '' : C.chat.link('prob', p.id, 'לשאול את אורי המלך')}</div>
-      ${o.sol ? `<div class="solution prose">${rich(p.sol)}</div>` : ''}`;
+      ${o.sol ? `<div class="solution prose">${C.figsFor(p.id)}${rich(p.sol)}</div>` : ''}`;
   }
   function problem(id) {
     const p = C.prob[id], i = C.problems.indexOf(p), nx = C.problems[i + 1], u = C.unit[p.u];
     return `<article class="question"><p class="meta"><a href="#problems">כל השאלות</a> · <a href="#unit-${p.u}">${inline(u.title)}</a> · ${C.levels[p.d]} · בהשראת ${inline(p.src)} ${p.inf ? inf : ''}</p><h1>${inline(p.title)}</h1>${problemBody(p)}
+      ${C.guide.forProblem(id)}
       <label for="pn-${id}" class="lbl">טיוטה</label><textarea id="pn-${id}" data-pnote="${id}" rows="5" placeholder="רעיון, גאדג׳ט, נקודות לבדיקה. נשמר אוטומטית.">${esc(S.s.pnotes[id] || '')}</textarea>
       <div class="row"><span>איך הלך?</span><div class="seg" role="group">${Object.entries(PS).map(([k, l]) => `<button type="button" data-ps="${k}" data-p="${id}" aria-pressed="${S.s.probs[id] === k}">${l}</button>`).join('')}</div></div></article>
       <nav class="pn"><span></span>${nx ? `<a href="#prob-${nx.id}">הבאה: ${inline(nx.title)}</a>` : ''}</nav>`;
@@ -195,7 +197,8 @@
     const h = decodeURIComponent(location.hash.slice(1)) || 'home';
     if (h.startsWith('unit-') && C.unit[h.slice(5)]) return ['learn', () => unit(h.slice(5))];
     if (h.startsWith('prob-') && C.prob[h.slice(5)]) return ['problems', () => problem(h.slice(5))];
-    const v = { home, learn: () => unitList('סיכומים לפי נושא').replace('<h2>', '<h1>').replace('</h2>', '</h1>'), cards, sheet, lab: C.lab.view, quiz: C.quiz.view, truefalse: C.quiz.view, review: C.quiz.view, problems, exams, mistakes };
+    if (h.startsWith('tpl-') && C.tpl[h.slice(4)]) return ['templates', () => C.guide.template(h.slice(4))];
+    const v = { home, learn: () => unitList('סיכומים לפי נושא').replace('<h2>', '<h1>').replace('</h2>', '</h1>'), cards, sheet, templates: C.guide.templates, think: C.guide.think, lab: C.lab.view, quiz: C.quiz.view, truefalse: C.quiz.view, review: C.quiz.view, problems, exams, mistakes };
     return v[h] ? [h, v[h]] : ['home', home];
   }
   function render(focusId) {
@@ -235,7 +238,7 @@
     if (a) { preset = true; C.quiz.preset({ kind: a.dataset.preset, units: [a.dataset.u], d: 0 }); return; }
     const cd = t.closest('a[data-cards]');
     if (cd) { fc.u = cd.dataset.cards; fc.all = true; fc.list = null; return; }
-    if (main.contains(t) && (C.quiz.click(t) || C.lab.click(t))) return;
+    if (main.contains(t) && (C.quiz.click(t) || C.lab.click(t) || C.guide.click(t))) return;
     const b = t.closest('button, a[data-exam]'); if (!b) return;
     const D = b.dataset;
     if (b.id === 'menu') { const on = document.body.classList.toggle('menu'); b.setAttribute('aria-expanded', on); return; }

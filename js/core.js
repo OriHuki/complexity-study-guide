@@ -169,7 +169,9 @@
     close();
     return out.join('');
   }
-  C.text = { esc, inline, rich, flat };
+  // טקסט רגיל, בלי סימוני התחביר: להעתקה ולתיאור איורים.
+  const plain = (s) => s.replace(/\*\*|[$\\]/g, '');
+  C.text = { esc, inline, rich, flat, plain };
 
   /* ---------- אינדקס פריטים ---------- */
   C.unit = Object.fromEntries(C.units.map((u) => [u.id, u]));

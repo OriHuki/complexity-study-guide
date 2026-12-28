@@ -49,7 +49,27 @@ for (const e of C.exams) {
   if (e.parts.reduce((a, p) => a + p.pts, 0) !== 100) bad(`${e.id}: הניקוד אינו 100`);
   for (const p of e.parts) { if (p.tf) p.tf.forEach(([u, i]) => C.tf[u][i] || bad(`${e.id}: tf ${u}/${i}`)); else if (!C.prob[p.prob]) bad(`${e.id}: ${p.prob}`); }
 }
+const tpl = Object.fromEntries(C.templates.map((t) => [t.id, t]));
+for (const t of C.templates) {
+  const w = `tpl ${t.id}`;
+  [t.title, t.when, t.ex.title, t.ex.b, ...t.check].forEach((s) => text(w, s));
+  text(w, t.fill.replace(/\[\[|\]\]/g, ' , '));
+  if (t.fill.split('[[').length !== t.fill.split(']]').length || !t.fill.includes('[[')) bad(`${w}: מקומות למילוי`);
+  t.u.forEach((u) => C.unit[u] || bad(`${w}: יחידה ${u}`)); t.probs.forEach((p) => C.prob[p] || bad(`${w}: שאלה ${p}`));
+  if (t.fig && !C.figs[t.fig]) bad(`${w}: איור ${t.fig}`);
+}
+const K = C.think;
+K.signals.forEach(([a, b, id]) => { text('think signals', a); text('think signals', b); if (!tpl[id]) bad(`think: תבנית ${id}`); });
+K.methods.forEach(([h, b, f]) => { text(`think ${h}`, h); text(`think ${h}`, b); if (f && !C.figs[f]) bad(`think: איור ${f}`); });
+K.aloud.forEach((a) => { text(`think ${a.title}`, a.title); a.steps.forEach((s) => text(`think ${a.title}`, s)); if (a.prob && !C.prob[a.prob]) bad(`think: שאלה ${a.prob}`); });
+['first', 'collapses', 'counter', 'twins', 'phrases'].forEach((k) => K[k].flat().filter((s) => s !== true).forEach((s) => text(`think ${k}`, s)));
+for (const f of Object.values(C.figs)) {
+  text(`fig ${f.id}`, f.title); text(`fig ${f.id}`, f.cap);
+  if (/NaN|undefined/.test(f.svg)) bad(`fig ${f.id}: ערך חסר ב-SVG`);
+  if (f.at && !(C.unit[f.at[0]] || { sections: [] }).sections[f.at[1]]) bad(`fig ${f.id}: סעיף לא קיים`);
+  (f.probs || []).forEach((p) => C.prob[p] || bad(`fig ${f.id}: שאלה ${p}`));
+}
 const n = (o) => Object.values(o).flat().length;
-console.log(`יחידות ${C.units.length} | אמריקאיות ${n(C.mcq)} | נכון/לא נכון ${n(C.tf)} | כרטיסיות ${n(C.cards)} | שאלות פתוחות ${C.problems.length} | מבחנים ${C.exams.length}`);
+console.log(`יחידות ${C.units.length} | אמריקאיות ${n(C.mcq)} | נכון/לא נכון ${n(C.tf)} | כרטיסיות ${n(C.cards)} | שאלות פתוחות ${C.problems.length} | מבחנים ${C.exams.length} | תבניות ${C.templates.length} | איורים ${Object.keys(C.figs).length}`);
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log('התוכן תקין');
