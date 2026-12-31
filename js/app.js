@@ -6,7 +6,7 @@
   const nav = [
     ['', [['home', 'בית'], ['chat', 'לשאול את אורי המלך']]],
     ['ללמוד', [['learn', 'סיכומים לפי נושא'], ['cards', 'כרטיסיות'], ['sheet', 'דף נוסחאות'], ['definitions', 'הגדרות לפי שבועות'], ['templates', 'תבניות הוכחה'], ['think', 'איך לגשת לשאלה'], ['lab', 'מעבדה']]],
-    ['לתרגל', [['quiz', 'אמריקאיות'], ['truefalse', 'נכון / לא נכון'], ['problems', 'שאלות עם רמזים'], ['write', 'הוכחה בכתב עם ציון'], ['exams', 'מבחני תרגול']]],
+    ['לתרגל', [['quiz', 'אמריקאיות'], ['truefalse', 'נכון / לא נכון'], ['problems', 'שאלות עם רמזים'], ['write', 'הוכחה בכתב עם ציון'], ['exams', 'מבחני תרגול'], ['past', 'מבחני עבר לפי שאלה']]],
     ['לעקוב', [['mistakes', 'יומן טעויות']]],
   ];
   const fmt = (ts) => new Date(ts).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
@@ -198,7 +198,7 @@
     if (h.startsWith('unit-') && C.unit[h.slice(5)]) return ['learn', () => unit(h.slice(5))];
     if (h.startsWith('prob-') && C.prob[h.slice(5)]) return ['problems', () => problem(h.slice(5))];
     if (h.startsWith('tpl-') && C.tpl[h.slice(4)]) return ['templates', () => C.guide.template(h.slice(4))];
-    const v = { home, learn: () => unitList('סיכומים לפי נושא').replace('<h2>', '<h1>').replace('</h2>', '</h1>'), cards, sheet, templates: C.guide.templates, think: C.guide.think, definitions: C.defs.view, lab: C.lab.view, quiz: C.quiz.view, truefalse: C.quiz.view, review: C.quiz.view, problems, write: C.write.view, exams, mistakes };
+    const v = { home, learn: () => unitList('סיכומים לפי נושא').replace('<h2>', '<h1>').replace('</h2>', '</h1>'), cards, sheet, templates: C.guide.templates, think: C.guide.think, definitions: C.defs.view, lab: C.lab.view, quiz: C.quiz.view, truefalse: C.quiz.view, review: C.quiz.view, problems, write: C.write.view, exams, past: C.pastView, mistakes };
     return v[h] ? [h, v[h]] : ['home', home];
   }
   function render(focusId) {

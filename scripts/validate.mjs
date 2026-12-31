@@ -51,6 +51,7 @@ for (const e of C.exams) {
   if (e.parts.reduce((a, p) => a + p.pts, 0) !== 100) bad(`${e.id}: הניקוד אינו 100`);
   for (const p of e.parts) { if (p.tf) p.tf.forEach(([u, i]) => C.tf[u][i] || bad(`${e.id}: tf ${u}/${i}`)); else if (!C.prob[p.prob]) bad(`${e.id}: ${p.prob}`); }
 }
+for (const e of C.past) for (const q of e.q) { text(`${e.t} שאלה ${q[0]}`, q[1]); q[2].split(' ').filter(Boolean).forEach((x) => C.prob[x] || C.items[x] || bad(`${e.t} שאלה ${q[0]}: ${x} לא קיים`)); }
 const tpl = Object.fromEntries(C.templates.map((t) => [t.id, t]));
 for (const t of C.templates) {
   const w = `tpl ${t.id}`;

@@ -138,3 +138,5 @@ main{margin:0;padding:24px 16px 100px}#fab{inset-inline-end:14px;bottom:14px;wid
 .issues>li{margin-bottom:18px}.issues p{margin:4px 0}.issues blockquote{margin:0 0 6px;padding:6px 14px;background:var(--bad-soft);border-radius:8px;width:fit-content;max-width:100%}
 .tips{margin:12px 0}
 @container(max-width:760px){.parts li{grid-template-columns:minmax(0,1fr) auto}.parts .track{grid-column:1/-1}.pair{grid-template-columns:minmax(0,1fr)}.pair textarea{min-height:260px}.grade{padding:18px 16px}}
+.pastq{display:grid;grid-template-columns:90px minmax(0,1fr);gap:4px 20px;padding:14px 0;border-bottom:1px solid var(--line)}.week .pastq h3{margin:0}.pastq>div>:first-child{margin-top:0}.pastq .aloud p{margin:0 0 14px}.pastq .aloud summary{font-weight:400}
+@media(max-width:560px){.pastq{grid-template-columns:minmax(0,1fr)}}

@@ -123,7 +123,7 @@ CSG.templates = [
 
 **זמן.** העדות באורך $O(|V| log |V|)$, והבדיקות פולינומיות.` },
   check:[`לא כתבתי תכונה בהגדרת העדות. את התכונות המוודא בודק.`,`העדות באורך פולינומי, וציינתי למה.`,`במקרה של "לא" עברתי על **כל** הסיבות.`] },
-{ id:'np-hard', g:'זמן', title:'הוכחת NP-hardness ברדוקציה', u:['u3','u4'], probs:['nae4','ham','even-is','ss-2024','balanced','almost-vc','col-deg','close-clique','equal-3col','majority-sat','vc-degree','minweight'], fig:'mapping',
+{ id:'np-hard', g:'זמן', title:'הוכחת NP-hardness ברדוקציה', u:['u3','u4'], probs:['nae4','ham','even-is','ss-2024','balanced','almost-vc','col-deg','close-clique','equal-3col','majority-sat','vc-degree','diverse','ham-plus','star-graph','special-vc','semi-vc','almost-3col','g3p','even-deg','nexp-hard','minweight'], fig:'mapping',
   when:`שאלת הרדוקציה, בערך 24 נקודות. אם ביקשו NP-complete, מתחילים מהתבנית "שייכות ל-NP".`,
   fill:`נראה רדוקציה $A ≤_P B$, כאשר $A$ היא [[שפה NP-complete ידועה]] ו-$B$ היא [[השפה בשאלה]].
 
@@ -201,7 +201,7 @@ CSG.templates = [
 
 סך הכול המקום פולינומי, ולכן $A ∈ PSPACE$.` },
   check:[`נתתי עדות גם לתשובת "לא". בלי זה מסלול יכול לרמות.`,`חסמתי את **אורך** השאלות, לא רק את מספרן.`] },
-{ id:'in-pspace', g:'מקום', title:'שייכות ל-PSPACE', u:['u7'], probs:['closest','exp-cycle','tqbf1','space-time','cnf-min'], fig:'tqbf',
+{ id:'in-pspace', g:'מקום', title:'שייכות ל-PSPACE', u:['u7'], probs:['closest','exp-cycle','tqbf1','space-time','cnf-min','bounded-space','ma'], fig:'tqbf',
   when:`יש "לכל" ו"קיים" לסירוגין, משחק, או מעבר על מספר אקספוננציאלי של אפשרויות.`,
   fill:`**אלגוריתם.** [[בחרו אחת משלוש הדרכים]]
 - **מונה:** עוברים בסדר לקסיקוגרפי על כל [[האפשרויות]]. לכל אחת בודקים [[תנאי]], ודורסים את הקודמת.
@@ -233,7 +233,7 @@ CSG.templates = [
 
 **נכונות.** משולש הוא בדיוק שלשה של קודקודים שמחוברים בזוגות, ועברנו על כל השלשות.` },
   check:[`פירטתי **כל** מונה ומצביע.`,`לא העתקתי את הקלט ולא שמרתי קבוצה.`,`מספר המונים לא תלוי בקלט. קליקה בגודל $k$ מהקלט לא תעבוד כך.`] },
-{ id:'in-nl', g:'מקום', title:'שייכות ל-NL', u:['u8','u9'], probs:['must-pass','cycle-nl','2sat','nl2','dist','nl-two-way','bipartite','nonpath','strong-conn'], fig:'tapes',
+{ id:'in-nl', g:'מקום', title:'שייכות ל-NL', u:['u8','u9'], probs:['must-pass','cycle-nl','2sat','nl2','dist','nl-two-way','bipartite','nonpath','strong-conn','dag','lcc'], fig:'tapes',
   when:`יש "קיים מסלול / רצף", או שלמשלימה יש עדות כזו.`,
   fill:`נבנה מוודא במקום לוגריתמי שקורא את העדות פעם אחת.
 
@@ -266,7 +266,7 @@ CSG.templates = [
 
 **נכונות:** הסדר העולה מבטיח שהקודקודים שונים. לכן עדות שמתקבלת מראה $k$ קודקודים נגישים שונים, ולהפך.` },
   check:[`כתבתי מה העדות, מה נשמר, ולמה הקריאה חד-פעמית.`,`כדי למנוע חזרות דרשתי סדר עולה.`,`חסמתי את אורך המסלול במונה, כדי שהמכונה תעצור.`] },
-{ id:'nl-hard', g:'מקום', title:'הוכחת NL-hardness', u:['u8'], probs:['cycle-nl','2sat','eq-dfa','strong-conn'], fig:'strong',
+{ id:'nl-hard', g:'מקום', title:'הוכחת NL-hardness', u:['u8'], probs:['cycle-nl','2sat','eq-dfa','strong-conn','lcc','dist'], fig:'strong',
   when:`חלק שני של NL-completeness. כמעט תמיד מתחילים מ-PATH או מהמשלימה שלה.`,
   fill:`נראה $PATH ≤_L B$. בהינתן $⟨G,s,t⟩$, נבנה [[הפלט]]:
 1. [[מה מעתיקים]]
@@ -307,7 +307,7 @@ CSG.templates = [
 
 לכן $A ∈ SPACE(log^2 n)$. עם $SPACE(n)$ הטיעון נכשל, כי $n^c$ אינו $O(n)$.` },
   check:[`הסברתי למה אי אפשר לשמור את $f(w)$.`,`הצבתי את האורך $n^c$ בחסם של $M$.`] },
-{ id:'rp-alg', g:'הסתברות', title:'אלגוריתם הסתברותי: RP או coRP', u:['u10'], probs:['pm-rp','mmv','prime-search','sz-proof','min-cut'], fig:'errors',
+{ id:'rp-alg', g:'הסתברות', title:'אלגוריתם הסתברותי: RP או coRP', u:['u10'], probs:['pm-rp','mmv','prime-search','sz-proof','min-cut','far-word'], fig:'errors',
   when:`"הראו שהשפה ב-$RP$", או אלגוריתם שמציב ערכים אקראיים.`,
   fill:`**אלגוריתם.** על קלט $x$:
 1. בוחרים [[מה, ומאיזו קבוצה]] באקראי, באופן אחיד ובלתי תלוי.
@@ -336,7 +336,7 @@ CSG.templates = [
 
 **זמן.** שלוש מכפלות של מטריצה בווקטור, $O(n^2)$ תמיד.` },
   check:[`אמרתי מאיזו קבוצה בוחרים, ושהבחירה אחידה ובלתי תלויה.`,`ההסתברות היא על המטבעות, לכל קלט בנפרד.`,`זיהיתי נכון את הצד שבו אין טעות.`] },
-{ id:'amplify', g:'הסתברות', title:'הגברה של הסתברות ההצלחה', u:['u10'], probs:['rp-amp','bpp-amp','bpp-threshold','bpp-gap','bpp-oracle','zero-bounded'], fig:'amplify',
+{ id:'amplify', g:'הסתברות', title:'הגברה של הסתברות ההצלחה', u:['u10'], probs:['rp-amp','bpp-amp','bpp-threshold','bpp-gap','bpp-oracle','ma','zero-bounded'], fig:'amplify',
   when:`נתונה מכונה עם הצלחה חלשה, וצריך להגיע לסף מסוים.`,
   fill:`מריצים את $M$ על $x$ שוב ושוב, $t$ פעמים, בכל פעם עם אקראיות חדשה ובלתי תלויה.
 
@@ -407,7 +407,7 @@ $(1-1/(4n^3))^{100n^3} ≤ e^{-25}$
 
 **זמן.** לכל היותר $|V|/2$ איטרציות, וכל אחת פולינומית.` },
   check:[`הוכחתי חסם **תחתון** על OPT בבעיית מינימום, או עליון בבעיית מקסימום.`,`הוכחתי שהפתרון חוקי.`] },
-{ id:'gap-red', g:'קירוב', title:'רדוקציה ששומרת פער', u:['u11'], probs:['gap34','binpack'], fig:'gap', inf:true,
+{ id:'gap-red', g:'קירוב', title:'רדוקציה ששומרת פער', u:['u11'], probs:['gap34','binpack','maxpoly','gap-approx','hyper-vc','minweight'], fig:'gap', inf:true,
   when:`"הוכיחו שקשה לקרב", או רדוקציה בין בעיות gap.`,
   fill:`נראה רדוקציה פולינומית מ-[[בעיית פער ידועה]] אל [[בעיית הפער החדשה]].
 

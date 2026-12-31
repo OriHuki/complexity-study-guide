@@ -10,16 +10,17 @@ An interactive Hebrew study guide for a university **complexity theory** final e
 |---|---|
 | **11 topic units** | From time complexity to BPP and hardness of approximation, each with key facts and common exam traps |
 | **200 multiple-choice questions** | Every distractor has its own explanation of why it is wrong |
-| **138 true/false claims** | With a short justification, in the format of the exam's first question |
-| **69 proof problems** | Filtered by topic and difficulty; hints open one at a time, then the full solution |
+| **149 true/false claims** | With a short justification, in the format of the exam's first question |
+| **86 proof problems** | Filtered by topic and difficulty; hints open one at a time, then the full solution |
 | **20 proof templates** | Fill-in skeletons for full answers (membership, hardness, closure, separation, search, NL, RP…), each with a worked example and a pre-submission checklist. One click puts the skeleton in a problem's draft |
 | **How to approach a question** | Wording cues mapped to techniques, thinking methods, think-aloud walkthroughs, standard counterexamples and "what follows from what" |
 | **37 diagrams** | Inline SVG in the units, templates and solutions: gadgets, computation trees, recursion, class maps |
+| **Past exams by question** | 18 finals and midterms (2018–2025): for every question, what to practise on the site. Computability questions are marked as out of scope |
 | **Written proofs, graded 0–100** | Get a question (or paste your own), write a full proof with a math symbol toolbar and live right-to-left preview, and Claude scores each part (construction, correctness, complexity) and lists what to fix |
 | **3 practice exams** | 3 hours, 100 points, self-graded against the solutions |
-| **166 flashcards** | `Space` flips, `1`–`4` grades and schedules the next review |
+| **169 flashcards** | `Space` flips, `1`–`4` grades and schedules the next review |
 | **Cheat sheet** | Searchable and filterable by type and topic |
-| **Definitions by week** | 182 definitions from the lectures, recitations and assignments, grouped by course week, with search and filters by source and type |
+| **Definitions by week** | 185 definitions from the lectures, recitations and assignments, grouped by course week, with search and filters by source and type |
 | **Mistake log** | Wrong answers are collected automatically and leave the queue after two correct answers in a row |
 | **Study chatbot** (אורי המלך) | A floating button on every screen. Knows which topic or question is open, explains, gives hints, and quizzes you, grounded in the site's own content |
 | **Lab** | Live 3SAT → CLIQUE reduction, Savitch recursion stack, and an exact probability-amplification calculator |
@@ -51,7 +52,7 @@ Each question is sent with the most relevant passages from `data/`, found by a s
 
 ## Checking the math
 
-A study guide with a wrong reduction is worse than none. `scripts/verify-reductions.mjs` implements 23 of the reductions taught on the site and compares source and target answers by brute force on hundreds of small random instances. It does not replace a proof, but it catches an off-by-one in `k` or a broken gadget. `scripts/validate.mjs` checks the structure of all the content, and both run in CI.
+A study guide with a wrong reduction is worse than none. `scripts/verify-reductions.mjs` implements 31 of the reductions taught on the site and compares source and target answers by brute force on hundreds of small random instances. It does not replace a proof, but it catches an off-by-one in `k` or a broken gadget. `scripts/validate.mjs` checks the structure of all the content, and both run in CI.
 
 ## Structure
 
@@ -63,6 +64,7 @@ js/core.js  storage, math/RTL text rendering, statistics
 js/figures.js  diagrams, generated as inline SVG
 js/guide.js templates and approach screens
 js/defs.js  definitions by week
+js/past.js  past exams, question by question
 js/write.js proof editor, live preview and grading
 js/quiz.js  quiz engine
 js/lab.js   interactive demos
